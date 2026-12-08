@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_script">
+    <sys_script action="INSERT_OR_UPDATE">
+        <abort_action>false</abort_action>
+        <access>package_private</access>
+        <action_delete>false</action_delete>
+        <action_insert>true</action_insert>
+        <action_query>false</action_query>
+        <action_update>true</action_update>
+        <active>true</active>
+        <add_message>false</add_message>
+        <advanced>true</advanced>
+        <change_fields>false</change_fields>
+        <client_callable>false</client_callable>
+        <collection>change_request</collection>
+        <condition/>
+        <description>Resolves the ECO change path via EcoConfig.getPathForChange() and refuses the forward move when the path requires a backout plan, test plan, CAB review, minimum lead time or (for emergency) a justification that is missing, or when planned end is not after planned start. Only enforced when the change moves forward (state changes to a non-New value, or approval changes to requested) so early drafting is never blocked. Enforcement is two-layered: setAbortAction() is attempted but is silently denied cross-scope on this global table, so the rule also reverts state (and approval) to its pre-save value, which both holds the change back and stops ECO Start Orchestration matching its filter. When no active path matches the change type it adds a warning info message and allows the save.</description>
+        <execute_function>false</execute_function>
+        <filter_condition/>
+        <is_rest>false</is_rest>
+        <message/>
+        <name>ECO Validate Change Path</name>
+        <order>100</order>
+        <priority>100</priority>
+        <rest_method/>
+        <rest_method_text/>
+        <rest_service/>
+        <rest_service_text/>
+        <rest_variables/>
+        <role_conditions/>
+        <script><![CDATA[/**
+ * ECO Validate Change Path — before insert/update on change_request.
+ *
+ * SERVER-SIDE ENFORCEMENT. This is the proof that the ECO governance rules
+ * are not browser-only: the client scripts are advisory, this rule refuses
+ * the forward move.
+ *
+ * Gating: only enforced when the change is being moved FORWARD into the
+ * assess / authorize / implement part of its lifecycle. Early drafting
+ * (state -5 New) is never blocked.
+ *
+ * HOW THE REFUSAL IS APPLIED — important, and the reason this rule does not
+ * simply call setAbortAction():
+ *
+ *   `change_request` is a GLOBAL table and this business rule belongs to the
+ *   scoped application x_2338160_enterp_0. The platform refuses
+ *   `current.setAbortAction(true)` across that scope boundary:
+ *
+ *     Security restricted: Access to api 'setAbortAction' from scope
+ *     'x_2338160_enterp_0' has been refused due to the api's cross-scope
+ *     access policy.
+ *
+ *   That refusal is NOT a thrown exception — the call returns quietly and the
+ *   save proceeds, so a rule that relies on it alone computes the correct
+ *   verdict and then fails to enforce it. Enforcement here therefore has two
+ *   layers:
+ *
+ *     1. setAbortAction(true) — still attempted, so the rule hard-aborts on
+ *        any instance/table where the privilege is granted (and if this app
+ *        is ever made global).
+ *     2. Field revert — the fields that CONSTITUTE the forward move (`state`,
+ *        and `approval` when that was the trigger) are put back to their
+ *        pre-save values. The write still commits, but it commits nothing
+ *        that breaks policy: the change cannot leave New/its current state.
+ *        Reverting `state` in a BEFORE rule also means the after-rule
+ *        "ECO Start Orchestration" no longer matches its filter, so no
+ *        orchestration is created for a change that failed validation.
+ *
+ * Degradation: when no active path_cfg matches the change type we add an
+ * INFO message and allow the save, so the application is usable before the
+ * seed configuration is loaded.
+ */
+;(function executeRule(current, previous) {
+    try {
+        var NEW_STATE = '-5'
+
+        /* ---------------- gate: are we moving forward? ---------------- */
+        var movingForward = false
+        var trigger = ''
+
+        try {
+            if (current.state && current.state.changes && current.state.changes()) {
+                if ('' + current.getValue('state') !== NEW_STATE) {
+                    movingForward = true
+                    trigger = 'state'
+                }
+            }
+        } catch (eState) {
+            gs.error('[ECO] Validate Change Path could not inspect state: ' + eState)
+        }
+
+        try {
+            if (
+                !movingForward &&
+                current.isValidField('approval') &&
+                current.approval &&
+                current.approval.changes &&
+                current.approval.changes() &&
+                '' + current.getValue('approval') === 'requested'
+            ) {
+                movingForward = true
+                trigger = 'approval'
+            }
+        } catch (eAppr) {
+            gs.error('[ECO] Validate Change Path could not inspect approval: ' + eAppr)
+        }
+
+        if (!movingForward) return
+
+        /* ---------------- resolve the path ---------------- */
+        var C = new x_2338160_enterp_0.EcoConstants()
+        var changeType = C.mapChangeType(current.getValue('type'))
+        var path = new x_2338160_enterp_0.EcoConfig().getPathForChange(current)
+
+        var number = '' + (current.getValue('number') || current.getUniqueValue())
+
+        if (!path) {
+            // Graceful degradation — warn, never refuse.
+            gs.addInfoMessage(
+                'WARNING: no active ECO change path configuration matches change type "' +
+                    changeType +
+                    '". Change governance rules were NOT evaluated for ' +
+                    number +
+                    '.'
+            )
+            gs.info(
+                '[ECO] ' +
+                    number +
+                    ' validate-on-save skipped: no active path_cfg for change_type=' +
+                    changeType
+            )
+            return
+        }
+
+        /* ---------------- helpers ---------------- */
+        var cv = function (field) {
+            try {
+                if (!current.isValidField(field)) return ''
+                var v = current.getValue(field)
+                return v === null || v === undefined ? '' : '' + v
+            } catch (e) {
+                return ''
+            }
+        }
+        var pBool = function (field) {
+            var v = path[field]
+            return v === true || v === 'true' || v === '1' || v === 1
+        }
+        var pInt = function (field) {
+            var n = parseInt(path[field], 10)
+            return isNaN(n) ? 0 : n
+        }
+        var epoch = function (value) {
+            var gdt = value ? new GlideDateTime('' + value) : new GlideDateTime()
+            return gdt.getNumericValue() * 1
+        }
+
+        var violations = []
+        var fail = function (message) {
+            violations.push(message)
+            gs.addErrorMessage(message)
+            gs.info('[ECO] ' + number + ' violation: ' + message)
+        }
+
+        /* ---------------- the rules ---------------- */
+
+        if (pBool('require_rollback_plan') && !cv('backout_plan')) {
+            fail('A backout/rollback plan is required for ' + changeType + ' changes.')
+        }
+
+        if (pBool('require_test_plan') && !cv('test_plan')) {
+            fail('A test plan is required for ' + changeType + ' changes.')
+        }
+
+        if (pBool('require_cab')) {
+            var cab = cv('cab_required')
+            if (cab !== 'true' && cab !== '1') {
+                fail('CAB review is required for ' + changeType + ' changes. Tick "CAB required".')
+            }
+        }
+
+        var minLead = pInt('min_lead_time_hours')
+        var start = cv('start_date')
+        var end = cv('end_date')
+
+        if (minLead > 0) {
+            if (!start) {
+                fail(
+                    'A planned start date is required for ' +
+                        changeType +
+                        ' changes so the ' +
+                        minLead +
+                        'h minimum lead time can be checked.'
+                )
+            } else {
+                var hoursAway = (epoch(start) - epoch(null)) / 3600000
+                if (hoursAway < minLead) {
+                    fail(
+                        'This change starts in ' +
+                            Math.round(hoursAway * 10) / 10 +
+                            'h but the "' +
+                            path.name +
+                            '" change path requires at least ' +
+                            minLead +
+                            'h of lead time.'
+                    )
+                }
+            }
+        }
+
+        if (changeType === 'emergency' && !cv('justification')) {
+            fail('Emergency changes require a justification.')
+        }
+
+        if (start && end && epoch(end) <= epoch(start)) {
+            fail('Planned end must be after planned start.')
+        }
+
+        if (violations.length === 0) return
+
+        /* ---------------- refuse the forward move ---------------- */
+
+        var enforcement = []
+
+        /* Layer 1: hard abort. Silently denied cross-scope, so its apparent
+         * success is never trusted — layer 2 always runs as well. */
+        try {
+            current.setAbortAction(true)
+            enforcement.push('setAbortAction attempted')
+        } catch (eAbort) {
+            gs.error('[ECO] ' + number + ' setAbortAction threw: ' + eAbort)
+        }
+
+        /* Layer 2: undo the fields that constitute the forward move. */
+        var revert = function (field, fallback) {
+            try {
+                if (!current.isValidField(field)) return false
+                var was = previous ? previous.getValue(field) : null
+                if (was === null || was === undefined || was === '') {
+                    if (fallback === undefined) return false
+                    was = fallback // insert: there is no previous value
+                }
+                if ('' + current.getValue(field) === '' + was) return false
+                current.setValue(field, was)
+                var stuck = '' + current.getValue(field) === '' + was
+                enforcement.push(
+                    (stuck ? 'reverted ' : 'FAILED to revert ') + field + ' -> ' + was
+                )
+                return stuck
+            } catch (eRev) {
+                gs.error('[ECO] ' + number + ' could not revert ' + field + ': ' + eRev)
+                return false
+            }
+        }
+
+        var held = false
+        if (trigger === 'approval') {
+            held = revert('approval', 'not requested') || held
+        }
+        /* Always put `state` back: it is the field that carries the change
+         * forward, and reverting it is what stops the orchestration starting. */
+        held = revert('state', NEW_STATE) || held
+
+        gs.info(
+            '[ECO] ' +
+                number +
+                ' ECO Validate Change Path REFUSED the forward move: ' +
+                violations.length +
+                ' violation(s) against path "' +
+                path.name +
+                '" [trigger=' +
+                trigger +
+                '; enforcement: ' +
+                (enforcement.length ? enforcement.join(', ') : 'none') +
+                ']'
+        )
+
+        if (!held) {
+            gs.error(
+                '[ECO] ' +
+                    number +
+                    ' validation could not be enforced server-side — neither setAbortAction nor a field' +
+                    ' revert took effect. The change was allowed to move forward with ' +
+                    violations.length +
+                    ' unmet requirement(s).'
+            )
+        }
+    } catch (e) {
+        // Never break a global change_request save because of a scoped bug.
+        gs.error('[ECO] ECO Validate Change Path failed (save allowed to continue): ' + e)
+    }
+})(current, previous)
+]]></script>
+        <sys_class_name>sys_script</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:54</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>44be4df8df1649f8a3e602b24ce2aa65</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>ECO Validate Change Path</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_44be4df8df1649f8a3e602b24ce2aa65</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:54</sys_updated_on>
+        <template/>
+        <when>before</when>
+    </sys_script>
+    <sys_translated_text action="delete_multiple" query="documentkey=44be4df8df1649f8a3e602b24ce2aa65"/>
+</record_update>

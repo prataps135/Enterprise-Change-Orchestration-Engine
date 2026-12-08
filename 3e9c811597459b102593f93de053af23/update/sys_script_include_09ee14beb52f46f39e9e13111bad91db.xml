@@ -1,0 +1,1088 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>public</access>
+        <active>true</active>
+        <api_name>x_2338160_enterp_0.EcoEngine</api_name>
+        <caller_access>1</caller_access>
+        <client_callable>false</client_callable>
+        <description>ECO façade. start/validate/acquireLock/releaseLock/advance/run/fail/retry/cancel/overrideConflicts. Everything external calls this class.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>EcoEngine</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[/**
+ * EcoEngine — the façade for the whole orchestration engine. Everything
+ * external (business rules, UI actions, the watchdog, REST, flows) calls
+ * this class and nothing else.
+ *
+ * Concurrency: advance() takes a pessimistic lock on the orchestration and
+ * always releases it in a finally block. Together with the EcoAudit ledger
+ * this is what prevents duplicate approvals, tasks and notifications when a
+ * change is updated repeatedly.
+ */
+var EcoEngine = Class.create()
+
+EcoEngine.prototype = {
+    initialize: function () {
+        this.C = new x_2338160_enterp_0.EcoConstants()
+        this.audit = new x_2338160_enterp_0.EcoAudit()
+        this.config = new x_2338160_enterp_0.EcoConfig()
+        this.sm = new x_2338160_enterp_0.EcoStateMachine()
+        this.conflicts = new x_2338160_enterp_0.EcoConflictDetector()
+        this.approvals = new x_2338160_enterp_0.EcoApprovalCoordinator()
+        this.tasks = new x_2338160_enterp_0.EcoTaskOrchestrator()
+        this.rollback = new x_2338160_enterp_0.EcoRollbackManager()
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Helpers
+     * ------------------------------------------------------------------ */
+
+    _orchNumber: function (orchGr) {
+        try {
+            return '' + (orchGr.getValue('number') || orchGr.getUniqueValue())
+        } catch (e) {
+            return 'ECO(unknown)'
+        }
+    },
+
+    _nowStr: function () {
+        return new GlideDateTime().getValue()
+    },
+
+    _epoch: function (value) {
+        var gdt = value ? new GlideDateTime('' + value) : new GlideDateTime()
+        return gdt.getNumericValue() * 1
+    },
+
+    _isPast: function (value) {
+        if (!value) return false
+        return this._epoch(null) > this._epoch(value)
+    },
+
+    _int: function (obj, field, dflt) {
+        var n = parseInt(obj ? obj[field] : '', 10)
+        return isNaN(n) ? (dflt === undefined ? 0 : dflt) : n
+    },
+
+    _grInt: function (gr, field, dflt) {
+        var n = parseInt(gr.getValue(field), 10)
+        return isNaN(n) ? (dflt === undefined ? 0 : dflt) : n
+    },
+
+    _grBool: function (gr, field) {
+        var v = '' + (gr.getValue(field) || '')
+        return v === 'true' || v === '1'
+    },
+
+    _bool: function (obj, field) {
+        var v = obj ? obj[field] : ''
+        return v === true || v === 'true' || v === '1' || v === 1
+    },
+
+    _loadOrch: function (orch) {
+        try {
+            if (orch && typeof orch !== 'string' && orch.getUniqueValue) return orch
+            if (!orch) return null
+            var gr = new GlideRecord(this.C.TBL_ORCH)
+            if (gr.get('' + orch)) return gr
+        } catch (e) {
+            gs.error('[ECO] EcoEngine._loadOrch failed: ' + e)
+        }
+        return null
+    },
+
+    _loadChange: function (changeId) {
+        try {
+            if (!changeId) return null
+            var gr = new GlideRecord(this.C.TBL_CHANGE)
+            if (gr.get('' + changeId)) return gr
+        } catch (e) {
+            gs.error('[ECO] EcoEngine._loadChange failed for ' + changeId + ': ' + e)
+        }
+        return null
+    },
+
+    _cv: function (gr, field) {
+        try {
+            if (!gr || !gr.isValidField(field)) return ''
+            var v = gr.getValue(field)
+            return v === null || v === undefined ? '' : '' + v
+        } catch (e) {
+            return ''
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * start()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Create (or return the existing) orchestration for a change.
+     * IDEMPOTENT: an active orchestration is reused.
+     *
+     * @param {string} changeSysId
+     * @param {string} source
+     * @return {string} orchestration sys_id, or '' on failure
+     */
+    start: function (changeSysId, source) {
+        try {
+            var changeId = '' + (changeSysId || '')
+            if (!changeId) {
+                gs.error('[ECO] EcoEngine.start called without a change sys_id')
+                return ''
+            }
+
+            // Already orchestrated and still active? Reuse it.
+            var existing = new GlideRecord(this.C.TBL_ORCH)
+            existing.addQuery('change', changeId)
+            existing.addQuery('active', true)
+            existing.orderByDesc('sys_created_on')
+            existing.setLimit(1)
+            existing.query()
+            if (existing.next()) {
+                gs.info(
+                    '[ECO] ' +
+                        existing.getValue('number') +
+                        ' start() is a no-op: an active orchestration already exists for change ' +
+                        changeId
+                )
+                return '' + existing.getUniqueValue()
+            }
+
+            var changeGr = this._loadChange(changeId)
+            if (!changeGr) {
+                gs.error('[ECO] EcoEngine.start: change ' + changeId + ' is not readable')
+                return ''
+            }
+
+            // Claim so concurrent callers cannot both insert.
+            var key = 'orch:' + changeId
+            var claim = this.audit.claim('', key, 'event', this.C.TBL_ORCH, '')
+            if (!claim.claimed) {
+                if (claim.record) {
+                    gs.info('[ECO] start() suppressed duplicate orchestration for change ' + changeId)
+                    return '' + claim.record
+                }
+                // Claimed previously but never bound: fall back to a lookup.
+                var any = new GlideRecord(this.C.TBL_ORCH)
+                any.addQuery('change', changeId)
+                any.orderByDesc('sys_created_on')
+                any.setLimit(1)
+                any.query()
+                if (any.next()) return '' + any.getUniqueValue()
+            }
+
+            var changeType = this.C.mapChangeType(changeGr.getValue('type'))
+            var pathObj = this.config.getPathForChange(changeGr)
+
+            var gr = new GlideRecord(this.C.TBL_ORCH)
+            gr.initialize()
+            gr.setValue('change', changeId)
+            gr.setValue('change_type', changeType)
+            if (pathObj) {
+                gr.setValue('path', pathObj.sys_id)
+                gr.setValue('max_retries', this._int(pathObj, 'max_orchestration_retries', 0))
+            }
+            gr.setValue('state', 'draft')
+            gr.setValue('state_entered', this._nowStr())
+            gr.setValue('active', true)
+            gr.setValue('window_start', this._cv(changeGr, 'start_date'))
+            gr.setValue('window_end', this._cv(changeGr, 'end_date'))
+            gr.setValue('retry_count', 0)
+            gr.setValue('run_count', 0)
+            gr.setValue('rollback_state', 'not_required')
+            gr.setValue('recovery_mode', 'none')
+            gr.setValue('locked', false)
+            /* Seed every roll-up counter to 0 rather than leaving it NULL.
+             * NULL counters render as blank on the form and list, which reads
+             * as "unknown" instead of "nothing yet", and makes arithmetic in
+             * reports and in the watchdog's progress checks ambiguous. */
+            gr.setValue('conflict_count', 0)
+            gr.setValue('blocker_count', 0)
+            gr.setValue('approval_total', 0)
+            gr.setValue('approval_approved', 0)
+            gr.setValue('approval_rejected', 0)
+            gr.setValue('approval_pending', 0)
+            gr.setValue('task_total', 0)
+            gr.setValue('task_complete', 0)
+            gr.setValue('task_failed', 0)
+            gr.setValue('task_skipped', 0)
+            var orchId = gr.insert()
+            if (!orchId) {
+                gs.error('[ECO] EcoEngine.start: orchestration insert failed for change ' + changeId)
+                return ''
+            }
+            this.audit.bindClaim(key, this.C.TBL_ORCH, '' + orchId)
+
+            var created = this._loadOrch('' + orchId)
+            var number = created ? this._orchNumber(created) : '' + orchId
+
+            gs.info(
+                '[ECO] ' +
+                    number +
+                    ' orchestration STARTED for change ' +
+                    changeGr.getValue('number') +
+                    ' (change_type=' +
+                    changeType +
+                    ', path=' +
+                    (pathObj ? pathObj.name : 'NONE') +
+                    ', source=' +
+                    (source || 'api') +
+                    ')'
+            )
+            this.audit.log(created || '' + orchId, 'decision', 'Orchestration created in state draft', {
+                toState: 'draft',
+                source: source || 'api',
+                relatedTable: this.C.TBL_CHANGE,
+                relatedRecord: changeId,
+                payload: { change_type: changeType, path: pathObj ? pathObj.name : '' },
+            })
+
+            if (!pathObj && created) {
+                gs.error('[ECO] ' + number + ' no active path_cfg matches change_type ' + changeType)
+                created.setValue(
+                    'failure_reason',
+                    'No active change path configuration matches change_type "' + changeType + '".'
+                )
+                created.update()
+                this.audit.log(created, 'error', 'No active path configuration for change_type ' + changeType, {
+                    source: source || 'api',
+                    payload: { change_type: changeType },
+                })
+            }
+
+            return '' + orchId
+        } catch (e) {
+            gs.error('[ECO] EcoEngine.start failed for change ' + changeSysId + ': ' + e)
+            return ''
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * validate()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Server-side enforcement of the path's governance rules.
+     *
+     * @param {GlideRecord|string} orchGr
+     * @return {{ok:boolean, errors:string[]}}
+     */
+    validate: function (orchGr) {
+        var out = { ok: true, errors: [] }
+        var number = '?'
+        try {
+            var orch = this._loadOrch(orchGr)
+            if (!orch) {
+                out.ok = false
+                out.errors.push('Orchestration record could not be loaded.')
+                return out
+            }
+            number = this._orchNumber(orch)
+            var changeGr = this._loadChange(orch.getValue('change'))
+            if (!changeGr) {
+                out.ok = false
+                out.errors.push('The related change request could not be read.')
+                this.audit.log(orch, 'decision', 'Validation failed: change not readable', { source: 'engine' })
+                return out
+            }
+
+            var pathObj = this.config.getPathById(orch.getValue('path'))
+            var changeType = '' + (orch.getValue('change_type') || 'normal')
+            out.errors = this._checkRules(changeGr, pathObj, changeType)
+            out.ok = out.errors.length === 0
+
+            gs.info(
+                '[ECO] ' +
+                    number +
+                    ' VALIDATION ' +
+                    (out.ok ? 'PASSED' : 'FAILED with ' + out.errors.length + ' error(s): ' + out.errors.join(' | '))
+            )
+            this.audit.log(
+                orch,
+                'decision',
+                out.ok ? 'Validation passed' : 'Validation failed: ' + out.errors.join(' | '),
+                {
+                    source: 'engine',
+                    payload: { ok: out.ok, errors: out.errors, change_type: changeType },
+                }
+            )
+            return out
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' EcoEngine.validate failed: ' + e)
+            this.audit.log(orchGr, 'error', 'Validation failed with an exception: ' + e, { source: 'engine' })
+            out.ok = false
+            out.errors.push('Validation could not be completed: ' + e)
+            return out
+        }
+    },
+
+    /**
+     * Validate a change request WITHOUT an orchestration and WITHOUT writing
+     * anything — the read-only variant used by the AJAX processor so the
+     * client surfaces exactly the rules the server enforces.
+     *
+     * @param {string} changeSysId
+     * @return {{ok:boolean, errors:string[], path:string, change_type:string}}
+     */
+    validateChange: function (changeSysId) {
+        var out = { ok: false, errors: [], path: '', change_type: '' }
+        try {
+            var changeGr = this._loadChange(changeSysId)
+            if (!changeGr) {
+                out.errors.push('The change request could not be read.')
+                return out
+            }
+            var changeType = this.C.mapChangeType(changeGr.getValue('type'))
+            var pathObj = this.config.getPathForChange(changeGr)
+            out.change_type = changeType
+            out.path = pathObj ? '' + pathObj.name : ''
+            out.errors = this._checkRules(changeGr, pathObj, changeType)
+            out.ok = out.errors.length === 0
+            gs.info(
+                '[ECO] preview validation of change ' +
+                    changeGr.getValue('number') +
+                    ': ' +
+                    (out.ok ? 'PASSED' : out.errors.length + ' error(s)')
+            )
+            return out
+        } catch (e) {
+            gs.error('[ECO] EcoEngine.validateChange failed for ' + changeSysId + ': ' + e)
+            out.ok = false
+            out.errors.push('Validation could not be completed: ' + e)
+            return out
+        }
+    },
+
+    /**
+     * The single implementation of the governance rules. Pure: it reads the
+     * change and the path object and returns human-readable failures.
+     *
+     * @return {string[]}
+     */
+    _checkRules: function (changeGr, pathObj, changeType) {
+        var errors = []
+        try {
+            if (!pathObj) {
+                errors.push('No active change path configuration applies to this change.')
+            }
+
+            if (pathObj && this._bool(pathObj, 'require_test_plan') && !this._cv(changeGr, 'test_plan')) {
+                errors.push('A test plan is required by the "' + pathObj.name + '" change path.')
+            }
+            if (pathObj && this._bool(pathObj, 'require_rollback_plan') && !this._cv(changeGr, 'backout_plan')) {
+                errors.push('A backout (rollback) plan is required by the "' + pathObj.name + '" change path.')
+            }
+            if (pathObj && this._bool(pathObj, 'require_cab')) {
+                var cab = this._cv(changeGr, 'cab_required')
+                if (cab !== 'true' && cab !== '1') {
+                    errors.push('CAB review is required by the "' + pathObj.name + '" change path.')
+                }
+            }
+
+            var minLead = this._int(pathObj, 'min_lead_time_hours', 0)
+            if (minLead > 0) {
+                var start = this._cv(changeGr, 'start_date')
+                if (!start) {
+                    errors.push('A planned start date is required to check the minimum lead time.')
+                } else {
+                    var hoursAway = (this._epoch(start) - this._epoch(null)) / 3600000
+                    if (hoursAway < minLead && changeType !== 'emergency') {
+                        errors.push(
+                            'The change starts in ' +
+                                Math.round(hoursAway * 10) / 10 +
+                                'h but at least ' +
+                                minLead +
+                                'h lead time is required by the change path.'
+                        )
+                    }
+                }
+            }
+
+            if (changeType === 'emergency' && !this._cv(changeGr, 'justification')) {
+                errors.push('Emergency changes require a justification.')
+            }
+
+            if (changeType === 'standard') {
+                var model = this._cv(changeGr, 'chg_model')
+                var producer = this._cv(changeGr, 'std_change_producer_version')
+                var plan = this._cv(changeGr, 'implementation_plan')
+                if (!model && !producer && !plan) {
+                    errors.push(
+                        'Standard changes require a change model / standard change template or an implementation plan.'
+                    )
+                }
+            }
+
+            return errors
+        } catch (e) {
+            // Fail closed: an unevaluable rule set is a validation failure.
+            gs.error('[ECO] EcoEngine._checkRules failed: ' + e)
+            errors.push('The governance rules could not be evaluated: ' + e)
+            return errors
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Locking
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Take the pessimistic lock on an orchestration.
+     * @return {string|null} the lock token, or null when the lock is held
+     */
+    acquireLock: function (orchGr) {
+        var number = '?'
+        try {
+            var orch = this._loadOrch(orchGr)
+            if (!orch) return null
+            number = this._orchNumber(orch)
+            var orchId = '' + orch.getUniqueValue()
+
+            // Re-read to minimise the race window.
+            var fresh = new GlideRecord(this.C.TBL_ORCH)
+            if (!fresh.get(orchId)) return null
+
+            if (this._grBool(fresh, 'locked')) {
+                var lockTime = '' + (fresh.getValue('lock_time') || '')
+                var staleAfter = this.C.LOCK_STALE_MINUTES * 60000
+                var ageMs = lockTime ? this._epoch(null) - this._epoch(lockTime) : staleAfter + 1
+                if (ageMs < staleAfter) {
+                    gs.info(
+                        '[ECO] ' +
+                            number +
+                            ' lock BUSY (held for ' +
+                            Math.round(ageMs / 1000) +
+                            's by token ' +
+                            fresh.getValue('lock_token') +
+                            ')'
+                    )
+                    return null
+                }
+                gs.info(
+                    '[ECO] ' +
+                        number +
+                        ' lock STALE-RECLAIMED (held ' +
+                        Math.round(ageMs / 60000) +
+                        ' min > ' +
+                        this.C.LOCK_STALE_MINUTES +
+                        ' min)'
+                )
+                this.audit.log(fresh, 'lock', 'Reclaimed a stale lock after ' + Math.round(ageMs / 60000) + ' minute(s)', {
+                    source: 'engine',
+                    payload: {
+                        previous_token: '' + (fresh.getValue('lock_token') || ''),
+                        lock_time: lockTime,
+                        stale_minutes: this.C.LOCK_STALE_MINUTES,
+                    },
+                })
+            }
+
+            var token = '' + gs.generateGUID()
+            fresh.setValue('locked', true)
+            fresh.setValue('lock_token', token)
+            fresh.setValue('lock_time', this._nowStr())
+            fresh.update()
+
+            gs.info('[ECO] ' + number + ' lock ACQUIRED token=' + token)
+            this.audit.log(fresh, 'lock', 'Lock acquired', {
+                source: 'engine',
+                payload: { token: token },
+            })
+            return token
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' acquireLock failed: ' + e)
+            this.audit.log(orchGr, 'error', 'acquireLock failed: ' + e, { source: 'engine' })
+            return null
+        }
+    },
+
+    /**
+     * Release the lock. Only the holder of the token may release it.
+     * @return {boolean}
+     */
+    releaseLock: function (orchGr, token) {
+        var number = '?'
+        try {
+            var orch = this._loadOrch(orchGr)
+            if (!orch) return false
+            number = this._orchNumber(orch)
+            var fresh = new GlideRecord(this.C.TBL_ORCH)
+            if (!fresh.get('' + orch.getUniqueValue())) return false
+            var held = '' + (fresh.getValue('lock_token') || '')
+            if (token && held && held !== '' + token) {
+                gs.info('[ECO] ' + number + ' lock release ignored: token mismatch')
+                return false
+            }
+            fresh.setValue('locked', false)
+            fresh.setValue('lock_token', '')
+            fresh.setValue('lock_time', '')
+            fresh.update()
+            gs.info('[ECO] ' + number + ' lock RELEASED token=' + token)
+            return true
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' releaseLock failed: ' + e)
+            return false
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * advance()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * One step of the state machine.
+     *
+     * @param {string|GlideRecord} orchId
+     * @param {string} source
+     * @return {boolean} true when the state changed
+     */
+    advance: function (orchId, source) {
+        var number = '?'
+        var token = null
+        var orch = null
+        try {
+            orch = this._loadOrch(orchId)
+            if (!orch) {
+                gs.error('[ECO] EcoEngine.advance: orchestration ' + orchId + ' not found')
+                return false
+            }
+            number = this._orchNumber(orch)
+
+            token = this.acquireLock(orch)
+            if (!token) {
+                gs.info('[ECO] ' + number + ' advance skipped: could not acquire the lock')
+                return false
+            }
+
+            try {
+                // Re-read inside the lock so we act on current data.
+                var fresh = new GlideRecord(this.C.TBL_ORCH)
+                if (!fresh.get('' + orch.getUniqueValue())) return false
+                return this._dispatch(fresh, source || 'engine')
+            } finally {
+                this.releaseLock(orch, token)
+            }
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' EcoEngine.advance failed: ' + e)
+            this.audit.log(orch || orchId, 'error', 'advance failed: ' + e, { source: source || 'engine' })
+            return false
+        }
+    },
+
+    /** The per-state dispatcher. Runs inside the lock. */
+    _dispatch: function (orch, source) {
+        var number = this._orchNumber(orch)
+        var state = '' + (orch.getValue('state') || '')
+
+        orch.setValue('last_evaluated', this._nowStr())
+        orch.update()
+
+        if (this.C.isTerminal(state)) {
+            gs.info('[ECO] ' + number + ' advance no-op: terminal state ' + state)
+            return false
+        }
+
+        var pathObj = this.config.getPathById(orch.getValue('path'))
+
+        if (state === 'draft') {
+            return this.sm.transition(orch, 'evaluating', source, { system: true })
+        }
+
+        if (state === 'evaluating') {
+            var v = this.validate(orch)
+            if (!v.ok) {
+                gs.info('[ECO] ' + number + ' staying in evaluating: validation failed')
+                this.audit.log(orch, 'decision', 'Remaining in evaluating until the change is corrected', {
+                    fromState: state,
+                    source: source,
+                    payload: { errors: v.errors },
+                })
+                return false
+            }
+
+            if (!pathObj || this._bool(pathObj, 'require_conflict_check')) {
+                var detected = this.conflicts.detect(orch)
+                var overridden = this._grBool(orch, 'conflict_override')
+                if (
+                    detected.blockers > 0 &&
+                    pathObj &&
+                    this._bool(pathObj, 'block_on_blocker_conflict') &&
+                    !overridden
+                ) {
+                    gs.info('[ECO] ' + number + ' blocked by ' + detected.blockers + ' conflict blocker(s)')
+                    return this.sm.transition(orch, 'conflict_review', source, { system: true })
+                }
+            }
+
+            return this._beginApprovals(orch, pathObj, source)
+        }
+
+        if (state === 'conflict_review') {
+            var canOverride = pathObj ? this._bool(pathObj, 'allow_conflict_override') : false
+            if (this._grBool(orch, 'conflict_override') && canOverride) {
+                gs.info('[ECO] ' + number + ' conflict override present; re-running detection')
+                var re = this.conflicts.detect(orch)
+                if (re.blockers > 0 && pathObj && this._bool(pathObj, 'block_on_blocker_conflict')) {
+                    gs.info('[ECO] ' + number + ' still blocked after override: ' + re.blockers + ' blocker(s)')
+                    return false
+                }
+                return this._beginApprovals(orch, pathObj, source)
+            }
+            gs.info('[ECO] ' + number + ' waiting in conflict_review for an override or conflict resolution')
+            return false
+        }
+
+        if (state === 'awaiting_approval') {
+            var verdict = this.approvals.evaluate(orch)
+            if (verdict === 'approved') {
+                return this.sm.transition(orch, 'approved', source, { system: true })
+            }
+            if (verdict === 'rejected') {
+                this.approvals.cancelOutstanding(orch, 'Orchestration rejected')
+                return this.sm.transition(orch, 'rejected', source, { system: true })
+            }
+            gs.info('[ECO] ' + number + ' waiting in awaiting_approval (approvals pending)')
+            return false
+        }
+
+        if (state === 'approved') {
+            var gen = this.tasks.generate(orch)
+            if (!gen.ok) {
+                this.fail(orch, 'Task generation failed: ' + gen.reason, { retryable: false })
+                return true
+            }
+            return this.sm.transition(orch, 'scheduled', source, { system: true })
+        }
+
+        if (state === 'scheduled') {
+            var windowStart = '' + (orch.getValue('window_start') || '')
+            if (!windowStart || this._isPast(windowStart)) {
+                return this.sm.transition(orch, 'implementing', source, { system: true })
+            }
+            gs.info('[ECO] ' + number + ' waiting in scheduled until the window opens at ' + windowStart)
+            return false
+        }
+
+        if (state === 'implementing') {
+            this.tasks.processTimeouts(orch)
+            this.tasks.refreshReadiness(orch)
+            this.tasks.startReady(orch)
+            this.tasks.recount(orch)
+
+            var status = this.tasks.status(orch)
+            gs.info(
+                '[ECO] ' +
+                    number +
+                    ' implementing: total=' +
+                    status.total +
+                    ' complete=' +
+                    status.complete +
+                    ' failed=' +
+                    status.failed +
+                    ' running=' +
+                    status.running +
+                    ' remaining=' +
+                    status.remaining
+            )
+
+            if (status.anyCriticalFailed) {
+                this.fail(orch, 'A critical implementation task failed', { retryable: false })
+                return true
+            }
+            if (status.allDone) {
+                return this.sm.transition(orch, 'verifying', source, { system: true })
+            }
+            return false
+        }
+
+        if (state === 'verifying') {
+            var vstatus = this.tasks.status(orch)
+            if (vstatus.anyFailed) {
+                this.fail(orch, 'Verification found ' + vstatus.failed + ' failed task(s)', { retryable: false })
+                return true
+            }
+            var ok = this.sm.transition(orch, 'closed_complete', source, { system: true })
+            if (ok) {
+                this._closeChangeSuccessfully(orch)
+                this.audit.fireEventOnce(
+                    orch,
+                    this.C.EVT_COMPLETED,
+                    'completed:' + orch.getUniqueValue(),
+                    '' + (orch.getValue('number') || ''),
+                    'closed_complete'
+                )
+            }
+            return ok
+        }
+
+        if (state === 'rolling_back') {
+            var rb = this.rollback.processRollback(orch)
+            return rb.done === true || rb.failed === true
+        }
+
+        if (state === 'recovery_pending') {
+            gs.info('[ECO] ' + number + ' waiting in recovery_pending: human action required')
+            this.audit.log(orch, 'recovery', 'Waiting in recovery_pending for manual recovery', {
+                fromState: state,
+                source: source,
+            })
+            return false
+        }
+
+        if (state === 'rolled_back') {
+            return this.sm.transition(orch, 'closed_failed', source, { system: true })
+        }
+
+        gs.info('[ECO] ' + number + ' advance no-op: unhandled state ' + state)
+        return false
+    },
+
+    /** Generate approvals and either auto-approve or request group one. */
+    _beginApprovals: function (orch, pathObj, source) {
+        var number = this._orchNumber(orch)
+        this.approvals.generate(orch)
+        var counts = this.approvals.recount(orch)
+
+        if ((pathObj && this._bool(pathObj, 'auto_approve')) || counts.total === 0) {
+            gs.info(
+                '[ECO] ' +
+                    number +
+                    ' approvals not required (' +
+                    (pathObj && this._bool(pathObj, 'auto_approve') ? 'auto_approve path' : 'no approvals generated') +
+                    ')'
+            )
+            this.audit.log(orch, 'approval', 'No approvals required; proceeding directly to approved', {
+                source: source,
+                payload: { auto_approve: pathObj ? this._bool(pathObj, 'auto_approve') : false, total: counts.total },
+            })
+            return this.sm.transition(orch, 'approved', source, { system: true })
+        }
+
+        var groups = this.config.getApprovalGroups(orch.getValue('path'), orch.getValue('change'))
+        var firstGroup = groups.length > 0 ? groups[0] : 1
+        this.approvals.requestGroup(orch, firstGroup)
+        return this.sm.transition(orch, 'awaiting_approval', source, { system: true })
+    },
+
+    /** Best-effort close-out of the change record on success. */
+    _closeChangeSuccessfully: function (orch) {
+        var number = this._orchNumber(orch)
+        try {
+            var changeGr = this._loadChange(orch.getValue('change'))
+            if (!changeGr) return
+            if (changeGr.isValidField('state')) changeGr.setValue('state', '3')
+            if (changeGr.isValidField('close_code')) changeGr.setValue('close_code', 'successful')
+            if (changeGr.isValidField('close_notes')) {
+                changeGr.setValue(
+                    'close_notes',
+                    'Closed by the Enterprise Change Orchestration Engine (' + (orch.getValue('number') || '') + ').'
+                )
+            }
+            changeGr.update()
+            gs.info('[ECO] ' + number + ' change ' + changeGr.getValue('number') + ' closed successful')
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' best-effort change close-out failed: ' + e)
+            this.audit.log(orch, 'error', 'Could not close the change record: ' + e, { source: 'engine' })
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * run()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Advance repeatedly until no further progress is possible.
+     *
+     * @param {string|GlideRecord} orchId
+     * @param {string} source
+     * @return {{iterations:number, state:string, capped:boolean}}
+     */
+    run: function (orchId, source) {
+        var out = { iterations: 0, state: '', capped: false }
+        var number = '?'
+        try {
+            var orch = this._loadOrch(orchId)
+            if (!orch) return out
+            number = this._orchNumber(orch)
+            var id = '' + orch.getUniqueValue()
+            var max = this.C.MAX_ADVANCE_ITERATIONS
+
+            while (out.iterations < max) {
+                var moved = this.advance(id, source || 'engine')
+                if (!moved) break
+                out.iterations++
+            }
+
+            var fresh = new GlideRecord(this.C.TBL_ORCH)
+            if (fresh.get(id)) out.state = '' + (fresh.getValue('state') || '')
+
+            if (out.iterations >= max) {
+                out.capped = true
+                gs.error(
+                    '[ECO] ' + number + ' run() hit the iteration cap of ' + max + ' (state=' + out.state + ')'
+                )
+                this.audit.log(fresh, 'error', 'run() hit the advance iteration cap of ' + max, {
+                    source: source || 'engine',
+                    payload: { iterations: out.iterations, state: out.state },
+                })
+            } else {
+                gs.info(
+                    '[ECO] ' + number + ' run() finished after ' + out.iterations + ' step(s), state=' + out.state
+                )
+            }
+            return out
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' EcoEngine.run failed: ' + e)
+            this.audit.log(orchId, 'error', 'run failed: ' + e, { source: source || 'engine' })
+            return out
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * fail()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Fail an orchestration: retry it when the failure is retryable and
+     * retries remain, otherwise hand over to the rollback manager.
+     *
+     * @param {GlideRecord|string} orchGr
+     * @param {string} reason
+     * @param {object} [options] { retryable:boolean } (default false)
+     * @return {boolean}
+     */
+    fail: function (orchGr, reason, options) {
+        var opts = options || {}
+        var number = '?'
+        try {
+            var orch = this._loadOrch(orchGr)
+            if (!orch) return false
+            number = this._orchNumber(orch)
+
+            orch.setValue('failure_reason', '' + (reason || 'Orchestration failed'))
+            orch.update()
+
+            gs.error('[ECO] ' + number + ' FAILED: ' + reason)
+            this.audit.log(orch, 'error', 'Orchestration failed: ' + (reason || ''), {
+                fromState: '' + (orch.getValue('state') || ''),
+                source: 'engine',
+                payload: { reason: '' + (reason || ''), retryable: opts.retryable === true },
+            })
+
+            this.audit.fireEventOnce(
+                orch,
+                this.C.EVT_FAILED,
+                'failed:' + orch.getUniqueValue() + ':' + this._grInt(orch, 'retry_count', 0),
+                '' + (reason || ''),
+                '' + (orch.getValue('state') || '')
+            )
+
+            var retryCount = this._grInt(orch, 'retry_count', 0)
+            var maxRetries = this._grInt(orch, 'max_retries', 0)
+            if (opts.retryable === true && retryCount < maxRetries) {
+                orch.setValue('retry_count', retryCount + 1)
+                orch.update()
+                gs.info(
+                    '[ECO] ' + number + ' retrying orchestration (' + (retryCount + 1) + '/' + maxRetries + ')'
+                )
+                this.audit.log(orch, 'retry', 'Retrying the orchestration after a retryable failure', {
+                    source: 'engine',
+                    payload: { retry_count: retryCount + 1, max_retries: maxRetries },
+                })
+                this.tasks.resumePartial(orch)
+                return true
+            }
+
+            this.rollback.initiate(orch, reason)
+            return true
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' EcoEngine.fail failed: ' + e)
+            this.audit.log(orchGr, 'error', 'fail() itself failed: ' + e, { source: 'engine' })
+            return false
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * retry()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Operator action: retry a failed / stalled implementation.
+     *
+     * @param {string|GlideRecord} orchId
+     * @param {string} actorId
+     * @return {boolean}
+     */
+    retry: function (orchId, actorId) {
+        var number = '?'
+        try {
+            var orch = this._loadOrch(orchId)
+            if (!orch) return false
+            number = this._orchNumber(orch)
+            var retryCount = this._grInt(orch, 'retry_count', 0)
+            var maxRetries = this._grInt(orch, 'max_retries', 0)
+
+            if (retryCount >= maxRetries) {
+                gs.info(
+                    '[ECO] ' +
+                        number +
+                        ' retry REFUSED: retry_count ' +
+                        retryCount +
+                        ' has reached max_retries ' +
+                        maxRetries
+                )
+                this.audit.log(
+                    orch,
+                    'transition_blocked',
+                    'Retry refused: retry_count (' + retryCount + ') has reached max_retries (' + maxRetries + ')',
+                    { source: 'ui', actor: actorId || gs.getUserID() }
+                )
+                return false
+            }
+
+            orch.setValue('retry_count', retryCount + 1)
+            orch.update()
+
+            gs.info('[ECO] ' + number + ' RETRY requested by ' + (actorId || gs.getUserID()))
+            this.audit.log(orch, 'retry', 'Operator retry (' + (retryCount + 1) + '/' + maxRetries + ')', {
+                source: 'ui',
+                actor: actorId || gs.getUserID(),
+                payload: { retry_count: retryCount + 1, max_retries: maxRetries },
+            })
+
+            this.tasks.resumePartial(orch)
+            var ok = this.sm.transition(orch, 'implementing', 'ui', { system: true })
+            if (!ok) {
+                gs.info('[ECO] ' + number + ' retry could not transition back to implementing')
+            }
+            return ok
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' EcoEngine.retry failed: ' + e)
+            this.audit.log(orchId, 'error', 'retry failed: ' + e, { source: 'ui' })
+            return false
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * cancel()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Cancel an orchestration: outstanding approvals and not-yet-run tasks
+     * are cancelled, then the orchestration moves to `cancelled`.
+     *
+     * @return {boolean}
+     */
+    cancel: function (orchId, reason, actorId) {
+        var number = '?'
+        try {
+            var orch = this._loadOrch(orchId)
+            if (!orch) return false
+            number = this._orchNumber(orch)
+
+            this.approvals.cancelOutstanding(orch, reason || 'Orchestration cancelled')
+
+            var cancelledTasks = 0
+            var gr = new GlideRecord(this.C.TBL_TASK)
+            gr.addQuery('orchestration', '' + orch.getUniqueValue())
+            gr.addQuery('state', 'IN', 'pending,blocked,ready,running')
+            gr.query()
+            while (gr.next()) {
+                gr.setValue('state', 'cancelled')
+                gr.setValue('ended', this._nowStr())
+                gr.setValue('timeout_at', '')
+                gr.setValue('error_message', 'Cancelled: ' + (reason || 'orchestration cancelled'))
+                gr.update()
+                cancelledTasks++
+            }
+            this.tasks.recount(orch)
+
+            gs.info(
+                '[ECO] ' +
+                    number +
+                    ' CANCELLED by ' +
+                    (actorId || gs.getUserID()) +
+                    ' (' +
+                    cancelledTasks +
+                    ' task(s) cancelled): ' +
+                    reason
+            )
+            this.audit.log(orch, 'decision', 'Orchestration cancelled: ' + (reason || ''), {
+                source: 'ui',
+                actor: actorId || gs.getUserID(),
+                payload: { reason: '' + (reason || ''), cancelled_tasks: cancelledTasks },
+            })
+
+            return this.sm.transition(orch, 'cancelled', 'ui', { system: true })
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' EcoEngine.cancel failed: ' + e)
+            this.audit.log(orchId, 'error', 'cancel failed: ' + e, { source: 'ui' })
+            return false
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * overrideConflicts()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Record a conflict override and continue the orchestration.
+     * @return {boolean}
+     */
+    overrideConflicts: function (orchId, reason, actorId) {
+        var number = '?'
+        try {
+            var orch = this._loadOrch(orchId)
+            if (!orch) return false
+            number = this._orchNumber(orch)
+            var pathObj = this.config.getPathById(orch.getValue('path'))
+
+            if (!pathObj || !this._bool(pathObj, 'allow_conflict_override')) {
+                gs.info('[ECO] ' + number + ' conflict override REFUSED: the change path does not allow overrides')
+                this.audit.log(
+                    orch,
+                    'transition_blocked',
+                    'Conflict override refused: the change path does not allow conflict overrides',
+                    { source: 'ui', actor: actorId || gs.getUserID() }
+                )
+                return false
+            }
+
+            orch.setValue('conflict_override', true)
+            orch.setValue('conflict_override_reason', '' + (reason || ''))
+            orch.update()
+
+            gs.info('[ECO] ' + number + ' conflict OVERRIDE recorded by ' + (actorId || gs.getUserID()) + ': ' + reason)
+            this.audit.log(orch, 'decision', 'Conflict override recorded: ' + (reason || ''), {
+                source: 'ui',
+                actor: actorId || gs.getUserID(),
+                payload: { reason: '' + (reason || '') },
+            })
+
+            this.run('' + orch.getUniqueValue(), 'ui')
+            return true
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' overrideConflicts failed: ' + e)
+            this.audit.log(orchId, 'error', 'overrideConflicts failed: ' + e, { source: 'ui' })
+            return false
+        }
+    },
+
+    type: 'EcoEngine',
+}
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:55</sys_created_on>
+        <sys_id>09ee14beb52f46f39e9e13111bad91db</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>EcoEngine</sys_name>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_include_09ee14beb52f46f39e9e13111bad91db</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:55</sys_updated_on>
+    </sys_script_include>
+</record_update>
