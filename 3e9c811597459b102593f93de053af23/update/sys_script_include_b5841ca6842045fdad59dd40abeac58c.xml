@@ -1,0 +1,531 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>public</access>
+        <active>true</active>
+        <api_name>x_2338160_enterp_0.EcoConfig</api_name>
+        <caller_access>1</caller_access>
+        <client_callable>false</client_callable>
+        <description>ECO configuration resolution with per-instantiation memo caching: change paths, approval policies, task templates, transitions and approver resolution.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>EcoConfig</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[/**
+ * EcoConfig — configuration resolution for the orchestration engine.
+ *
+ * Resolves the change path, approval policies, task templates and state
+ * transitions that apply to a change. Results are memo-cached for the
+ * lifetime of ONE instantiation (never longer, so configuration edits take
+ * effect on the next engine pass).
+ *
+ * Encoded-query `condition` fields are evaluated by re-querying
+ * change_request rather than with GlideFilter, which is not reliable in a
+ * scoped application.
+ */
+var EcoConfig = Class.create()
+
+EcoConfig.prototype = {
+    initialize: function () {
+        this.C = new x_2338160_enterp_0.EcoConstants()
+        this.audit = new x_2338160_enterp_0.EcoAudit()
+        this._memo = {}
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Generic helpers
+     * ------------------------------------------------------------------ */
+
+    _idOf: function (rec) {
+        if (!rec) return ''
+        if (typeof rec === 'string') return rec
+        try {
+            if (rec.getUniqueValue) {
+                var v = rec.getUniqueValue()
+                return v ? '' + v : ''
+            }
+        } catch (e) {
+            /* ignore */
+        }
+        return '' + rec
+    },
+
+    /**
+     * Snapshot a GlideRecord into a plain object of string values using an
+     * explicit column list (GlideRecord.getFields() is not scoped-safe).
+     */
+    _flatten: function (gr, fieldList) {
+        var out = { sys_id: '' + gr.getUniqueValue() }
+        var list = fieldList || []
+        for (var i = 0; i < list.length; i++) {
+            var name = '' + list[i]
+            try {
+                var v = gr.getValue(name)
+                out[name] = v === null || v === undefined ? '' : '' + v
+            } catch (e) {
+                out[name] = ''
+            }
+        }
+        return out
+    },
+
+    _bool: function (obj, field) {
+        var v = obj ? obj[field] : ''
+        return v === true || v === 'true' || v === '1' || v === 1
+    },
+
+    _int: function (obj, field, dflt) {
+        var n = parseInt(obj ? obj[field] : '', 10)
+        return isNaN(n) ? (dflt === undefined ? 0 : dflt) : n
+    },
+
+    /**
+     * Evaluate an encoded-query condition against one change_request by
+     * re-querying. An empty condition always matches. A malformed condition
+     * is treated as NOT matching (fail-closed).
+     */
+    conditionMatches: function (condition, changeId) {
+        var cond = '' + (condition || '')
+        if (!cond) return true
+        if (!changeId) return false
+        try {
+            var g = new GlideRecord(this.C.TBL_CHANGE)
+            g.addEncodedQuery(cond)
+            g.addQuery('sys_id', '' + changeId)
+            g.setLimit(1)
+            g.query()
+            return g.hasNext()
+        } catch (e) {
+            gs.error('[ECO] EcoConfig.conditionMatches failed for condition "' + cond + '": ' + e)
+            return false
+        }
+    },
+
+    /**
+     * Run a configured script field with GlideScopedEvaluator. Always
+     * fail-closed: a throw returns { ok: false }.
+     *
+     * @return {{ok:boolean, value:*, error:string, evaluator:object}}
+     */
+    evalScriptField: function (table, sysId, field, vars) {
+        var result = { ok: false, value: null, error: '', evaluator: null }
+        try {
+            var gr = new GlideRecord(table)
+            if (!gr.get('' + sysId)) {
+                result.error = 'record ' + table + '/' + sysId + ' not found'
+                return result
+            }
+            if (!gr.getValue(field)) {
+                result.ok = true
+                result.value = null
+                result.error = 'empty script'
+                return result
+            }
+            var ev = new GlideScopedEvaluator()
+            var v = vars || {}
+            for (var k in v) {
+                if (Object.prototype.hasOwnProperty.call(v, k)) ev.putVariable(k, v[k])
+            }
+            result.value = ev.evaluateScript(gr, field)
+            result.evaluator = ev
+            result.ok = true
+            return result
+        } catch (e) {
+            result.ok = false
+            result.error = '' + e
+            gs.error('[ECO] EcoConfig.evalScriptField(' + table + '.' + field + ') threw: ' + e)
+            return result
+        }
+    },
+
+    /**
+     * Coerce a value returned by GlideScopedEvaluator into a real boolean.
+     *
+     * THIS EXISTS BECAUSE STRICT EQUALITY DOES NOT WORK ON EVALUATOR RESULTS.
+     * `GlideScopedEvaluator.evaluateScript()` hands back a *Java* object, so a
+     * configured script that ends `return true` yields a java.lang.Boolean,
+     * not the JS primitive `true`. Consequently:
+     *
+     *     res.value === true     -> false   (object, not primitive)
+     *     res.value === 'true'   -> false   (Boolean, not String)
+     *     typeof res.value       -> 'object', never 'boolean'/'string'
+     *
+     * Every caller must therefore compare on the *string form*. Getting this
+     * wrong is silent and dangerous in both directions: a transition guard
+     * that returned true was read as false (nothing could ever advance), and
+     * a task script that returned false was read as "not exactly false" and
+     * so recorded as a SUCCESS, which would have made failure handling and
+     * rollback unreachable.
+     *
+     * @param {*} value raw evaluator result
+     * @param {boolean|null} dflt returned when the value is absent or not
+     *        recognisably boolean. Pass `false` to fail closed, or `null` when
+     *        the caller needs to distinguish "not a boolean" from "false".
+     * @return {boolean|null}
+     */
+    toBool: function (value, dflt) {
+        var fallback = dflt === undefined ? false : dflt
+        if (value === null || value === undefined) return fallback
+        if (value === true || value === false) return value
+        var s = ('' + value).trim().toLowerCase()
+        if (s === '') return fallback
+        if (s === 'true' || s === '1' || s === 'yes') return true
+        if (s === 'false' || s === '0' || s === 'no') return false
+        return fallback
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Change paths
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Resolve the path_cfg that applies to a change_request.
+     * @param {GlideRecord|string} changeGr
+     * @return {object|null} flattened path_cfg (plus sys_id) or null
+     */
+    getPathForChange: function (changeGr) {
+        try {
+            var changeId = this._idOf(changeGr)
+            var rawType = ''
+            if (changeGr && typeof changeGr !== 'string' && changeGr.getValue) {
+                rawType = '' + (changeGr.getValue('type') || '')
+            } else if (changeId) {
+                var cg = new GlideRecord(this.C.TBL_CHANGE)
+                if (cg.get(changeId)) rawType = '' + (cg.getValue('type') || '')
+            }
+            var changeType = this.C.mapChangeType(rawType)
+            var memoKey = 'pathForType:' + changeType
+            if (Object.prototype.hasOwnProperty.call(this._memo, memoKey)) return this._memo[memoKey]
+
+            var gr = new GlideRecord(this.C.TBL_PATH)
+            gr.addQuery('change_type', changeType)
+            gr.addQuery('active', true)
+            gr.orderBy('order')
+            gr.setLimit(1)
+            gr.query()
+            var path = gr.next() ? this._flatten(gr, this.C.FIELDS_PATH) : null
+            this._memo[memoKey] = path
+            if (!path) {
+                gs.info('[ECO] No active path_cfg found for change_type=' + changeType)
+            }
+            return path
+        } catch (e) {
+            gs.error('[ECO] EcoConfig.getPathForChange failed: ' + e)
+            return null
+        }
+    },
+
+    /** @return {object|null} flattened path_cfg by sys_id */
+    getPathById: function (id) {
+        if (!id) return null
+        var memoKey = 'path:' + id
+        if (Object.prototype.hasOwnProperty.call(this._memo, memoKey)) return this._memo[memoKey]
+        var path = null
+        try {
+            var gr = new GlideRecord(this.C.TBL_PATH)
+            if (gr.get('' + id)) path = this._flatten(gr, this.C.FIELDS_PATH)
+        } catch (e) {
+            gs.error('[ECO] EcoConfig.getPathById failed for ' + id + ': ' + e)
+        }
+        this._memo[memoKey] = path
+        return path
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Approval policies
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Active approval policies for a path, condition-filtered against the
+     * change, ordered by parallel_group then order.
+     * @return {object[]}
+     */
+    getApprovalPolicies: function (pathId, changeId) {
+        var out = []
+        if (!pathId) return out
+        var memoKey = 'policies:' + pathId + ':' + (changeId || '')
+        if (Object.prototype.hasOwnProperty.call(this._memo, memoKey)) return this._memo[memoKey]
+        try {
+            var gr = new GlideRecord(this.C.TBL_APPR_POL)
+            gr.addQuery('path', '' + pathId)
+            gr.addQuery('active', true)
+            gr.orderBy('parallel_group')
+            gr.orderBy('order')
+            gr.query()
+            while (gr.next()) {
+                var cond = '' + (gr.getValue('condition') || '')
+                if (cond && !this.conditionMatches(cond, changeId)) continue
+                out.push(this._flatten(gr, this.C.FIELDS_APPR_POL))
+            }
+        } catch (e) {
+            gs.error('[ECO] EcoConfig.getApprovalPolicies failed for path ' + pathId + ': ' + e)
+        }
+        this._memo[memoKey] = out
+        return out
+    },
+
+    /** Distinct ascending parallel_group numbers across resolved policies. */
+    getApprovalGroups: function (pathId, changeId) {
+        var policies = this.getApprovalPolicies(pathId, changeId)
+        var seen = {}
+        var groups = []
+        for (var i = 0; i < policies.length; i++) {
+            var g = this._int(policies[i], 'parallel_group', 1)
+            if (!seen[g]) {
+                seen[g] = true
+                groups.push(g)
+            }
+        }
+        groups.sort(function (a, b) {
+            return a - b
+        })
+        return groups
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Task templates
+     * ------------------------------------------------------------------ */
+
+    /** Active, forward (non-rollback), condition-filtered task templates. */
+    getTaskTemplates: function (pathId, changeId) {
+        var out = []
+        if (!pathId) return out
+        var memoKey = 'tasktpl:' + pathId + ':' + (changeId || '')
+        if (Object.prototype.hasOwnProperty.call(this._memo, memoKey)) return this._memo[memoKey]
+        try {
+            var gr = new GlideRecord(this.C.TBL_TASK_TPL)
+            gr.addQuery('path', '' + pathId)
+            gr.addQuery('active', true)
+            gr.addQuery('is_rollback', false)
+            gr.orderBy('order')
+            gr.query()
+            while (gr.next()) {
+                var cond = '' + (gr.getValue('condition') || '')
+                if (cond && !this.conditionMatches(cond, changeId)) continue
+                out.push(this._flatten(gr, this.C.FIELDS_TASK_TPL))
+            }
+        } catch (e) {
+            gs.error('[ECO] EcoConfig.getTaskTemplates failed for path ' + pathId + ': ' + e)
+        }
+        this._memo[memoKey] = out
+        return out
+    },
+
+    /** Active rollback task templates for a path. */
+    getRollbackTemplates: function (pathId) {
+        var out = []
+        if (!pathId) return out
+        var memoKey = 'rbtpl:' + pathId
+        if (Object.prototype.hasOwnProperty.call(this._memo, memoKey)) return this._memo[memoKey]
+        try {
+            var gr = new GlideRecord(this.C.TBL_TASK_TPL)
+            gr.addQuery('path', '' + pathId)
+            gr.addQuery('active', true)
+            gr.addQuery('is_rollback', true)
+            gr.orderBy('order')
+            gr.query()
+            while (gr.next()) out.push(this._flatten(gr, this.C.FIELDS_TASK_TPL))
+        } catch (e) {
+            gs.error('[ECO] EcoConfig.getRollbackTemplates failed for path ' + pathId + ': ' + e)
+        }
+        this._memo[memoKey] = out
+        return out
+    },
+
+    /* ------------------------------------------------------------------ *
+     * State transitions
+     * ------------------------------------------------------------------ */
+
+    /** Active transitions out of a state for a change type, ordered. */
+    getTransitions: function (fromState, changeType) {
+        var out = []
+        if (!fromState) return out
+        var ct = '' + (changeType || 'normal')
+        var memoKey = 'trans:' + fromState + ':' + ct
+        if (Object.prototype.hasOwnProperty.call(this._memo, memoKey)) return this._memo[memoKey]
+        try {
+            var gr = new GlideRecord(this.C.TBL_TRANSITION)
+            gr.addQuery('active', true)
+            gr.addQuery('from_state', '' + fromState)
+            var qc = gr.addQuery('change_type', 'all')
+            qc.addOrCondition('change_type', ct)
+            gr.orderBy('order')
+            gr.query()
+            while (gr.next()) out.push(this._flatten(gr, this.C.FIELDS_TRANSITION))
+        } catch (e) {
+            gs.error('[ECO] EcoConfig.getTransitions failed for ' + fromState + '/' + ct + ': ' + e)
+        }
+        this._memo[memoKey] = out
+        return out
+    },
+
+    /** The single transition config for from -> to, or null. */
+    findTransition: function (fromState, toState, changeType) {
+        var list = this.getTransitions(fromState, changeType)
+        for (var i = 0; i < list.length; i++) {
+            if ('' + list[i].to_state === '' + toState) return list[i]
+        }
+        return null
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Approver resolution
+     * ------------------------------------------------------------------ */
+
+    _pushPair: function (list, seen, userId, groupId) {
+        var u = '' + (userId || '')
+        var g = '' + (groupId || '')
+        if (!u && !g) return
+        var key = u + '|' + g
+        if (seen[key]) return
+        seen[key] = true
+        list.push({ user: u, group: g })
+    },
+
+    _refField: function (table, sysId, field) {
+        if (!sysId) return ''
+        try {
+            var gr = new GlideRecord(table)
+            if (!gr.get('' + sysId)) return ''
+            if (!gr.isValidField(field)) return ''
+            return '' + (gr.getValue(field) || '')
+        } catch (e) {
+            gs.error('[ECO] EcoConfig._refField(' + table + '.' + field + ') failed: ' + e)
+            return ''
+        }
+    },
+
+    /**
+     * Resolve the concrete approvers for one approval policy.
+     *
+     * @param {object} policyObj flattened appr_pol
+     * @param {GlideRecord|string} changeGr
+     * @return {{user:string, group:string}[]} de-duplicated, never null
+     */
+    resolveApprovers: function (policyObj, changeGr) {
+        var out = []
+        var seen = {}
+        if (!policyObj) return out
+
+        var changeId = this._idOf(changeGr)
+        var change = null
+        try {
+            if (changeGr && typeof changeGr !== 'string' && changeGr.getValue) {
+                change = changeGr
+            } else if (changeId) {
+                var cg = new GlideRecord(this.C.TBL_CHANGE)
+                if (cg.get(changeId)) change = cg
+            }
+        } catch (e) {
+            gs.error('[ECO] EcoConfig.resolveApprovers could not load change ' + changeId + ': ' + e)
+        }
+
+        var source = '' + (policyObj.approver_source || 'group')
+        var cv = function (field) {
+            try {
+                return change && change.isValidField(field) ? '' + (change.getValue(field) || '') : ''
+            } catch (e) {
+                return ''
+            }
+        }
+
+        try {
+            if (source === 'user') {
+                this._pushPair(out, seen, policyObj.approver_user, '')
+            } else if (source === 'group') {
+                this._pushPair(out, seen, '', policyObj.approver_group)
+            } else if (source === 'ci_owner') {
+                var ci = cv('cmdb_ci')
+                var owner = this._refField(this.C.TBL_CMDB_CI, ci, 'owned_by')
+                if (!owner) owner = this._refField(this.C.TBL_CMDB_CI, ci, 'managed_by')
+                this._pushPair(out, seen, owner, '')
+            } else if (source === 'ci_support_group') {
+                var ci2 = cv('cmdb_ci')
+                var grp = this._refField(this.C.TBL_CMDB_CI, ci2, 'support_group')
+                if (!grp) grp = this._refField(this.C.TBL_CMDB_CI, ci2, 'assignment_group')
+                this._pushPair(out, seen, '', grp)
+            } else if (source === 'service_owner') {
+                var svc = cv('business_service')
+                var sOwner = this._refField(this.C.TBL_CMDB_CI, svc, 'owned_by')
+                if (!sOwner) sOwner = this._refField(this.C.TBL_CMDB_CI, svc, 'managed_by')
+                if (sOwner) {
+                    this._pushPair(out, seen, sOwner, '')
+                } else {
+                    this._pushPair(out, seen, '', this._refField(this.C.TBL_CMDB_CI, svc, 'support_group'))
+                }
+            } else if (source === 'requester_manager') {
+                var requester = cv('requested_by')
+                var mgr = this._refField(this.C.TBL_USER, requester, 'manager')
+                if (!mgr) {
+                    mgr = this._refField(this.C.TBL_USER, cv('opened_by'), 'manager')
+                }
+                this._pushPair(out, seen, mgr, '')
+            } else if (source === 'script') {
+                var res = this.evalScriptField(this.C.TBL_APPR_POL, policyObj.sys_id, 'approver_script', {
+                    change: change,
+                    policy: policyObj,
+                })
+                if (!res.ok) {
+                    gs.error(
+                        '[ECO] Approver script for policy ' +
+                            policyObj.name +
+                            ' failed (fail-closed, no approvers): ' +
+                            res.error
+                    )
+                } else {
+                    /* An approver script may return an array of sys_ids, a
+                     * single sys_id, or a comma-separated list. Note that
+                     * `typeof` is useless here: GlideScopedEvaluator returns
+                     * Java objects, so a returned string reports as 'object'
+                     * (see EcoConfig.toBool). Always normalise via the string
+                     * form and split on commas. */
+                    var ids = []
+                    if (res.value instanceof Array) {
+                        ids = res.value
+                    } else if (res.value !== null && res.value !== undefined) {
+                        ids = ('' + res.value).split(',')
+                    }
+                    for (var i = 0; i < ids.length; i++) {
+                        var id = ('' + ids[i]).trim()
+                        if (id) this._pushPair(out, seen, id, '')
+                    }
+                }
+            }
+        } catch (e2) {
+            gs.error('[ECO] EcoConfig.resolveApprovers failed for policy ' + policyObj.name + ': ' + e2)
+        }
+
+        // Nothing resolved: fall back to the explicitly configured group,
+        // then the explicitly configured user.
+        if (out.length === 0) {
+            if (policyObj.approver_group) this._pushPair(out, seen, '', policyObj.approver_group)
+            else if (policyObj.approver_user) this._pushPair(out, seen, policyObj.approver_user, '')
+        }
+
+        gs.info(
+            '[ECO] Resolved ' +
+                out.length +
+                ' approver(s) for policy "' +
+                policyObj.name +
+                '" (source=' +
+                source +
+                ')'
+        )
+        return out
+    },
+
+    type: 'EcoConfig',
+}
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:56</sys_created_on>
+        <sys_id>b5841ca6842045fdad59dd40abeac58c</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>EcoConfig</sys_name>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_include_b5841ca6842045fdad59dd40abeac58c</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:56</sys_updated_on>
+    </sys_script_include>
+</record_update>

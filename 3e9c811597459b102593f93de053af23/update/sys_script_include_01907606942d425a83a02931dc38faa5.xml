@@ -1,0 +1,432 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>public</access>
+        <active>true</active>
+        <api_name>x_2338160_enterp_0.EcoStateMachine</api_name>
+        <caller_access>1</caller_access>
+        <client_callable>false</client_callable>
+        <description>ECO state machine. Every orchestration state change goes through canTransition/transition. Guards are fail-closed; timeouts are handled by checkTimeout.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>EcoStateMachine</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[/**
+ * EcoStateMachine — THE state machine of the engine.
+ *
+ * Every state change in the application must go through transition(); it is
+ * the only place that writes x_2338160_enterp_0_orch.state.
+ *
+ * Guards are FAIL-CLOSED: a guard script that throws blocks the transition.
+ */
+var EcoStateMachine = Class.create()
+
+EcoStateMachine.prototype = {
+    initialize: function () {
+        this.C = new x_2338160_enterp_0.EcoConstants()
+        this.audit = new x_2338160_enterp_0.EcoAudit()
+        this.config = new x_2338160_enterp_0.EcoConfig()
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Date / value helpers
+     * ------------------------------------------------------------------ */
+
+    _nowStr: function () {
+        return new GlideDateTime().getValue()
+    },
+
+    _plusMinutes: function (minutes) {
+        var gdt = new GlideDateTime()
+        gdt.addSeconds(parseInt(minutes, 10) * 60)
+        return gdt.getValue()
+    },
+
+    _epoch: function (value) {
+        var gdt = value ? new GlideDateTime('' + value) : new GlideDateTime()
+        return gdt.getNumericValue() * 1
+    },
+
+    _isPast: function (value) {
+        if (!value) return false
+        return this._epoch(null) > this._epoch(value)
+    },
+
+    _num: function (gr, field, dflt) {
+        var n = parseInt(gr.getValue(field), 10)
+        return isNaN(n) ? (dflt === undefined ? 0 : dflt) : n
+    },
+
+    _int: function (obj, field, dflt) {
+        var n = parseInt(obj ? obj[field] : '', 10)
+        return isNaN(n) ? (dflt === undefined ? 0 : dflt) : n
+    },
+
+    _orchNumber: function (orchGr) {
+        try {
+            return '' + (orchGr.getValue('number') || orchGr.getUniqueValue())
+        } catch (e) {
+            return 'ECO(unknown)'
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * isTerminal
+     * ------------------------------------------------------------------ */
+
+    isTerminal: function (state) {
+        return this.C.isTerminal(state)
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Guard evaluation (fail-closed)
+     * ------------------------------------------------------------------ */
+
+    _evalGuard: function (transition, orchGr) {
+        var out = { pass: true, reason: '' }
+        if (!transition || !transition.guard_script) return out
+        var res = this.config.evalScriptField(this.C.TBL_TRANSITION, transition.sys_id, 'guard_script', {
+            current: orchGr,
+            orchestration: orchGr,
+            reason: '',
+        })
+        if (!res.ok) {
+            out.pass = false
+            out.reason = 'Guard script error (fail-closed): ' + res.error
+            return out
+        }
+        var scriptReason = ''
+        try {
+            if (res.evaluator && res.evaluator.getVariable) {
+                var rv = res.evaluator.getVariable('reason')
+                if (rv) scriptReason = '' + rv
+            }
+        } catch (e) {
+            scriptReason = ''
+        }
+        /* Fail closed: anything that is not recognisably true blocks the edge.
+         * Must go through EcoConfig.toBool() — see the comment there. A guard
+         * returning `true` arrives as a java.lang.Boolean, so the old strict
+         * `res.value === true` test was always false and no guarded edge
+         * could ever be taken. */
+        var truthy = this.config.toBool(res.value, false)
+        if (!truthy) {
+            out.pass = false
+            out.reason = scriptReason || 'Guard script returned false'
+        }
+        return out
+    },
+
+    /* ------------------------------------------------------------------ *
+     * canTransition
+     * ------------------------------------------------------------------ */
+
+    /**
+     * @param {GlideRecord} orchGr
+     * @param {string} toState
+     * @param {object} [options] { system:boolean }
+     * @return {{allowed:boolean, reason:string, transition:object|null}}
+     */
+    canTransition: function (orchGr, toState, options) {
+        var opts = options || {}
+        var out = { allowed: false, reason: '', transition: null }
+        try {
+            if (!orchGr || !toState) {
+                out.reason = 'Missing orchestration or target state'
+                return out
+            }
+            var fromState = '' + (orchGr.getValue('state') || '')
+            var changeType = '' + (orchGr.getValue('change_type') || 'normal')
+
+            // (a) terminal states are final
+            if (this.C.isTerminal(fromState)) {
+                out.reason = 'Orchestration is in terminal state ' + fromState
+                return out
+            }
+
+            // (b) a matching active transition config must exist
+            var transition = this.config.findTransition(fromState, toState, changeType)
+            if (!transition) {
+                out.reason =
+                    'No active transition configured for ' +
+                    fromState +
+                    ' -> ' +
+                    toState +
+                    ' (change_type ' +
+                    changeType +
+                    ')'
+                return out
+            }
+            out.transition = transition
+
+            // (c) role gate (bypassed for system-driven transitions)
+            var requiresRole = '' + (transition.requires_role || '')
+            if (requiresRole && opts.system !== true) {
+                if (!gs.hasRole(requiresRole)) {
+                    out.reason = 'Caller lacks required role ' + requiresRole
+                    return out
+                }
+            }
+
+            // (d) guard script (fail-closed)
+            var guard = this._evalGuard(transition, orchGr)
+            if (!guard.pass) {
+                out.reason = guard.reason
+                if (guard.reason.indexOf('Guard script error') === 0) {
+                    this.audit.log(orchGr, 'error', 'Guard script failed for ' + fromState + ' -> ' + toState, {
+                        fromState: fromState,
+                        toState: toState,
+                        source: opts.source || 'engine',
+                        payload: { transition: transition.name, reason: guard.reason },
+                    })
+                }
+                return out
+            }
+
+            out.allowed = true
+            out.reason = 'OK'
+            return out
+        } catch (e) {
+            gs.error('[ECO] EcoStateMachine.canTransition failed: ' + e)
+            out.allowed = false
+            out.reason = 'canTransition error (fail-closed): ' + e
+            return out
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * transition
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Perform a state change. The ONLY writer of orch.state.
+     *
+     * @param {GlideRecord} orchGr
+     * @param {string} toState
+     * @param {string} source audit source (engine, business_rule, ...)
+     * @param {object} [options] { system:boolean }
+     * @return {boolean} true when the state changed
+     */
+    transition: function (orchGr, toState, source, options) {
+        var opts = options || {}
+        var number = '?'
+        try {
+            if (!orchGr) return false
+            number = this._orchNumber(orchGr)
+            var fromState = '' + (orchGr.getValue('state') || '')
+            var check = this.canTransition(orchGr, toState, opts)
+
+            if (!check.allowed) {
+                gs.info(
+                    '[ECO] ' +
+                        number +
+                        ' transition BLOCKED ' +
+                        fromState +
+                        ' -> ' +
+                        toState +
+                        ': ' +
+                        check.reason
+                )
+                this.audit.log(orchGr, 'transition_blocked', check.reason, {
+                    fromState: fromState,
+                    toState: toState,
+                    source: source || 'engine',
+                    payload: { requested_state: toState, reason: check.reason },
+                })
+                return false
+            }
+
+            var transition = check.transition
+            var timeoutMinutes = this._int(transition, 'timeout_minutes', 0)
+            var terminal = this.C.isTerminal(toState)
+            var runCount = this._num(orchGr, 'run_count', 0) + 1
+
+            orchGr.setValue('previous_state', fromState)
+            orchGr.setValue('state', toState)
+            orchGr.setValue('state_entered', this._nowStr())
+            if (timeoutMinutes > 0) orchGr.setValue('timeout_at', this._plusMinutes(timeoutMinutes))
+            else orchGr.setValue('timeout_at', '')
+            orchGr.setValue('active', terminal ? false : true)
+            orchGr.setValue('run_count', runCount)
+            orchGr.setValue('last_evaluated', this._nowStr())
+            orchGr.update()
+
+            gs.info(
+                '[ECO] ' +
+                    number +
+                    ' STATE ' +
+                    fromState +
+                    ' -> ' +
+                    toState +
+                    ' (source=' +
+                    (source || 'engine') +
+                    ', run=' +
+                    runCount +
+                    ', timeout_at=' +
+                    (timeoutMinutes > 0 ? orchGr.getValue('timeout_at') : 'none') +
+                    ')'
+            )
+
+            this.audit.log(orchGr, 'state_transition', 'Transitioned ' + fromState + ' -> ' + toState, {
+                fromState: fromState,
+                toState: toState,
+                source: source || 'engine',
+                payload: {
+                    transition: transition.name,
+                    timeout_minutes: timeoutMinutes,
+                    run_count: runCount,
+                    system: opts.system === true,
+                },
+            })
+
+            this.audit.fireEventOnce(
+                orchGr,
+                this.C.EVT_STATE_CHANGED,
+                'state:' + orchGr.getUniqueValue() + ':' + toState + ':' + runCount,
+                toState,
+                fromState
+            )
+
+            return true
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' transition to ' + toState + ' failed: ' + e)
+            this.audit.log(orchGr, 'error', 'Transition to ' + toState + ' failed: ' + e, {
+                toState: toState,
+                source: source || 'engine',
+            })
+            return false
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * checkTimeout
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Honour the configured timeout for the current state.
+     * Retries first (when retry_count < transition.max_retries), then the
+     * configured timeout_to_state, then escalates to EcoEngine.fail().
+     *
+     * @return {boolean} true when something was done
+     */
+    checkTimeout: function (orchGr) {
+        var number = '?'
+        try {
+            if (!orchGr) return false
+            number = this._orchNumber(orchGr)
+            var timeoutAt = '' + (orchGr.getValue('timeout_at') || '')
+            if (!timeoutAt) return false
+            if (!this._isPast(timeoutAt)) return false
+
+            var state = '' + (orchGr.getValue('state') || '')
+            var changeType = '' + (orchGr.getValue('change_type') || 'normal')
+            if (this.C.isTerminal(state)) return false
+
+            // Find the transition config that produced this timeout.
+            var transitions = this.config.getTransitions(orchGr.getValue('previous_state'), changeType)
+            var transition = null
+            for (var i = 0; i < transitions.length; i++) {
+                if ('' + transitions[i].to_state === state) {
+                    transition = transitions[i]
+                    break
+                }
+            }
+
+            var maxRetries = this._int(transition, 'max_retries', 0)
+            var retryCount = this._num(orchGr, 'retry_count', 0)
+
+            gs.info('[ECO] ' + number + ' TIMEOUT detected in state ' + state + ' (timeout_at=' + timeoutAt + ')')
+            this.audit.log(orchGr, 'timeout', 'State timeout in ' + state, {
+                fromState: state,
+                source: 'watchdog',
+                payload: { timeout_at: timeoutAt, retry_count: retryCount, max_retries: maxRetries },
+            })
+
+            // Retry the same state before escalating.
+            if (maxRetries > 0 && retryCount < maxRetries) {
+                var minutes = this._int(transition, 'timeout_minutes', 0)
+                orchGr.setValue('retry_count', retryCount + 1)
+                orchGr.setValue('state_entered', this._nowStr())
+                orchGr.setValue('timeout_at', minutes > 0 ? this._plusMinutes(minutes) : '')
+                orchGr.setValue('last_evaluated', this._nowStr())
+                orchGr.update()
+                gs.info(
+                    '[ECO] ' +
+                        number +
+                        ' RETRY after timeout in ' +
+                        state +
+                        ' (' +
+                        (retryCount + 1) +
+                        '/' +
+                        maxRetries +
+                        ')'
+                )
+                this.audit.log(orchGr, 'retry', 'Retrying state ' + state + ' after timeout', {
+                    fromState: state,
+                    source: 'watchdog',
+                    payload: { retry_count: retryCount + 1, max_retries: maxRetries },
+                })
+                return true
+            }
+
+            var timeoutTo = transition ? '' + (transition.timeout_to_state || '') : ''
+            if (timeoutTo) {
+                gs.info('[ECO] ' + number + ' timeout escalation: ' + state + ' -> ' + timeoutTo)
+                return this.transition(orchGr, timeoutTo, 'timeout', { system: true })
+            }
+
+            gs.info('[ECO] ' + number + ' timeout escalation: failing orchestration')
+            new x_2338160_enterp_0.EcoEngine().fail(orchGr, 'State timeout in ' + state)
+            return true
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' checkTimeout failed: ' + e)
+            this.audit.log(orchGr, 'error', 'checkTimeout failed: ' + e, { source: 'watchdog' })
+            return false
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * allowedTargets
+     * ------------------------------------------------------------------ */
+
+    /**
+     * The to_state values currently reachable from the orchestration's
+     * state whose role gate and guard script both pass. Drives the UI via
+     * EcoAjax.allowedTransitions.
+     *
+     * @return {string[]}
+     */
+    allowedTargets: function (orchGr) {
+        var out = []
+        try {
+            if (!orchGr) return out
+            var state = '' + (orchGr.getValue('state') || '')
+            if (this.C.isTerminal(state)) return out
+            var changeType = '' + (orchGr.getValue('change_type') || 'normal')
+            var transitions = this.config.getTransitions(state, changeType)
+            for (var i = 0; i < transitions.length; i++) {
+                var t = transitions[i]
+                var check = this.canTransition(orchGr, t.to_state, {})
+                if (check.allowed && out.indexOf('' + t.to_state) === -1) out.push('' + t.to_state)
+            }
+        } catch (e) {
+            gs.error('[ECO] EcoStateMachine.allowedTargets failed: ' + e)
+        }
+        return out
+    },
+
+    type: 'EcoStateMachine',
+}
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:54</sys_created_on>
+        <sys_id>01907606942d425a83a02931dc38faa5</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>EcoStateMachine</sys_name>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_include_01907606942d425a83a02931dc38faa5</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:54</sys_updated_on>
+    </sys_script_include>
+</record_update>
