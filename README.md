@@ -1,9 +1,9 @@
 # Enterprise Change Orchestration Engine
-Business scenario 
+## Business scenario 
 
 Build a configurable engine that evaluates a change request, identifies dependencies, creates approval tasks, coordinates implementation and rollback, and manages failures across the change lifecycle. 
 
-Functional requirements 
+## Functional requirements 
 
 Support Standard, Normal and Emergency change paths with different validation and approval rules. 
 
@@ -19,15 +19,15 @@ Prevent duplicate approvals, tasks and notifications when the change is updated 
 
 Maintain an audit trail of decisions, transitions, task results and rollback status. 
 
-Required technical components 
+## Required technical components 
 
 Client Scripts, UI Policies, before/after Business Rules, Script Includes, Flow Designer subflows, approval records, scheduled execution, ACLs, notifications and custom orchestration/configuration tables. 
 
-Advanced challenge 
+## Advanced challenge 
 
 Design a state machine with valid transitions, timeout handling, retry limits and recovery from a partially completed implementation. 
 
-Definition of done 
+## Definition of done 
 
 Demonstrate the main success path and at least three failure or edge-case paths. 
 
