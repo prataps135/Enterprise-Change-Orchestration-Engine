@@ -1162,6 +1162,7 @@
         <sys_id>c8e88c2109ed4e3ca068928bbdb0eb5d</sys_id>
         <latest_snapshot>52e139dd97499b102593f93de053afcf</latest_snapshot>
         <compiler_build/>
+        <version_record/>
     </sys_hub_flow>
     <sys_flow_trigger_plan action="delete_multiple" query="plan_id=c8e88c2109ed4e3ca068928bbdb0eb5d"/>
     <sys_flow_subflow_plan action="delete_multiple" query="plan_id=c8e88c2109ed4e3ca068928bbdb0eb5d^sys_idNOT INa6e179dd97499b102593f93de053af5c"/>

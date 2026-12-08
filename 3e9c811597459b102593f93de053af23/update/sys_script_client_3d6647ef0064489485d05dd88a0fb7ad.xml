@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_script_client">
+    <sys_script_client action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <applies_extended>false</applies_extended>
+        <condition/>
+        <description>When type becomes emergency, makes justification mandatory client-side and explains that emergency changes are auto-fast-tracked but still require a justification. Clears the mandatory flag for any other type. Enforced on save by the "ECO Validate Change Path" business rule.</description>
+        <field>type</field>
+        <global>true</global>
+        <isolate_script>false</isolate_script>
+        <messages/>
+        <name>ECO Emergency Justification</name>
+        <order>200</order>
+        <script><![CDATA[/**
+ * ECO Emergency Justification — onChange of `type` on change_request.
+ *
+ * Client-side convenience. The real gate is the "ECO Validate Change Path"
+ * business rule, which aborts the save of an emergency change with an empty
+ * justification regardless of what the browser did.
+ *
+ * Verified change_request.type values on this instance:
+ *   standard | normal | emergency | model
+ */
+function onChange(control, oldValue, newValue, isLoading) {
+    try {
+        if (isLoading) return
+
+        if (newValue === 'emergency') {
+            g_form.setMandatory('justification', true)
+            g_form.addInfoMessage(
+                'ECO: emergency changes are auto-fast-tracked — the Emergency Change Path skips CAB and uses a 2 hour approval timeout that auto-approves. A justification is still required, and is enforced on save by the server.'
+            )
+        } else {
+            g_form.setMandatory('justification', false)
+        }
+    } catch (e) {
+        jslog('[ECO] Emergency Justification failed: ' + e)
+    }
+}
+]]></script>
+        <sys_class_name>sys_script_client</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:54</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>3d6647ef0064489485d05dd88a0fb7ad</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>ECO Emergency Justification</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_client_3d6647ef0064489485d05dd88a0fb7ad</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:54</sys_updated_on>
+        <table>change_request</table>
+        <type>onChange</type>
+        <ui_type>10</ui_type>
+        <view/>
+    </sys_script_client>
+</record_update>

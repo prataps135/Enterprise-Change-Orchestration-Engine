@@ -1,0 +1,323 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_ui_section caption="Change Path Configuration" section_id="02cfb696b60e4098be5191014fad230d" sys_domain="global" table="x_2338160_enterp_0_path_cfg" version="3" view="">
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.begin_split</element>
+            <position>0</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>5b6b2f3ff9ca477181af93b76f49a877</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type>.begin_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>name</element>
+            <position>1</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>28f24bae4e314760a843874241e9273e</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>change_type</element>
+            <position>2</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>ae3df7f4c7924b11943650841e267141</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>active</element>
+            <position>3</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>dec37004452f45d7a5dc5e4908785f3f</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>order</element>
+            <position>4</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>85e7b77c4e274cf4a5079091cb4a415e</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>require_conflict_check</element>
+            <position>5</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>2065656372c446e39a458503e3b38a5e</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>allow_conflict_override</element>
+            <position>6</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>f26ab7e89d60414ba46be431597edf50</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>block_on_blocker_conflict</element>
+            <position>7</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>e8a3fb36d97e481f860f72822b19a155</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>require_test_plan</element>
+            <position>8</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>e0e7c3cb605346ec93f5a127405a7471</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>require_rollback_plan</element>
+            <position>9</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>7a6f44a480a04c84badfb1b1f3270164</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.split</element>
+            <position>10</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>3ba2e67a1c67496eb663e9feb3065c96</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type>.split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>require_cab</element>
+            <position>11</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>164c57f3f7484b49b8ee125b7876f6b3</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>auto_approve</element>
+            <position>12</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>238078a5c66a48d999b689ae03d66c41</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>min_lead_time_hours</element>
+            <position>13</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>3cfb1c68ea164151bfd541d0978656aa</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>approval_timeout_hours</element>
+            <position>14</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>8458dba65feb4490a7c064004e0d62a7</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>task_retry_limit</element>
+            <position>15</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>72349379ec074972b64756933ab1008a</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>task_timeout_minutes</element>
+            <position>16</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>e9050b9e5c1245529182a881cd3ae04f</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>rollback_strategy</element>
+            <position>17</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>32e9b2146c8745508b77975783725030</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>max_orchestration_retries</element>
+            <position>18</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>e9933cc951db4182becbe70fdbb058cf</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.end_split</element>
+            <position>19</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>8abb97245bd849b1b463b2fd09f7344e</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type>.end_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>description</element>
+            <position>20</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>8d34e7851ec042b0a341a3a43f1f5e5e</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Path Configuration" display_value="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" sys_domain="global" view="Default view">02cfb696b60e4098be5191014fad230d</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_section action="INSERT_OR_UPDATE">
+            <caption>Change Path Configuration</caption>
+            <header>false</header>
+            <name>x_2338160_enterp_0_path_cfg</name>
+            <roles/>
+            <sys_class_name>sys_ui_section</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 07:56:05</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>02cfb696b60e4098be5191014fad230d</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>x_2338160_enterp_0_path_cfg</sys_name>
+            <sys_overrides/>
+            <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+            <sys_update_name>sys_ui_section_02cfb696b60e4098be5191014fad230d</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 07:56:05</sys_updated_on>
+            <sys_user/>
+            <title>false</title>
+            <view display_value="Default view" name="NULL">Default view</view>
+            <view_name/>
+        </sys_ui_section>
+    </sys_ui_section>
+</record_update>

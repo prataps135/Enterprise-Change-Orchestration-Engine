@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_ui_section caption="State Transition" section_id="898dbb28d1c346b195af77e40b9bc71e" sys_domain="global" table="x_2338160_enterp_0_transition" version="3" view="">
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.begin_split</element>
+            <position>0</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>d221f564ac1d4b8bbc1f4f0152514b18</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="State Transition" display_value="State Transition" name="x_2338160_enterp_0_transition" sys_domain="global" view="Default view">898dbb28d1c346b195af77e40b9bc71e</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type>.begin_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>name</element>
+            <position>1</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>67cf7711dfb14da29a471b029d0d4e42</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="State Transition" display_value="State Transition" name="x_2338160_enterp_0_transition" sys_domain="global" view="Default view">898dbb28d1c346b195af77e40b9bc71e</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>from_state</element>
+            <position>2</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>70efaa4d0de14cf68dc9798941e2c66a</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="State Transition" display_value="State Transition" name="x_2338160_enterp_0_transition" sys_domain="global" view="Default view">898dbb28d1c346b195af77e40b9bc71e</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>to_state</element>
+            <position>3</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>2f9e5233df7f4538ad70282e866a48b4</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="State Transition" display_value="State Transition" name="x_2338160_enterp_0_transition" sys_domain="global" view="Default view">898dbb28d1c346b195af77e40b9bc71e</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>change_type</element>
+            <position>4</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>ff093ce30cb843878e28e8039d11b28e</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="State Transition" display_value="State Transition" name="x_2338160_enterp_0_transition" sys_domain="global" view="Default view">898dbb28d1c346b195af77e40b9bc71e</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>auto</element>
+            <position>5</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>78ccfe88d96941188842291695a89893</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="State Transition" display_value="State Transition" name="x_2338160_enterp_0_transition" sys_domain="global" view="Default view">898dbb28d1c346b195af77e40b9bc71e</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>requires_role</element>
+            <position>6</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>c8e583eeb2cc4d6cbfe21a11793278fe</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="State Transition" display_value="State Transition" name="x_2338160_enterp_0_transition" sys_domain="global" view="Default view">898dbb28d1c346b195af77e40b9bc71e</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.split</element>
+            <position>7</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>68ed8e773edd4ef3a4897c357a3ea683</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="State Transition" display_value="State Transition" name="x_2338160_enterp_0_transition" sys_domain="global" view="Default view">898dbb28d1c346b195af77e40b9bc71e</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type>.split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>timeout_minutes</element>
+            <position>8</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>e1d8ed6fdf7a4a878dbf5573b3b8cba9</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="State Transition" display_value="State Transition" name="x_2338160_enterp_0_transition" sys_domain="global" view="Default view">898dbb28d1c346b195af77e40b9bc71e</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>timeout_to_state</element>
+            <position>9</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>3626348e193445178574db7f4bcdc6d2</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="State Transition" display_value="State Transition" name="x_2338160_enterp_0_transition" sys_domain="global" view="Default view">898dbb28d1c346b195af77e40b9bc71e</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>max_retries</element>
+            <position>10</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>4a775d6cdefd401bb9e0e20ef608d8a3</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="State Transition" display_value="State Transition" name="x_2338160_enterp_0_transition" sys_domain="global" view="Default view">898dbb28d1c346b195af77e40b9bc71e</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>active</element>
+            <position>11</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>6f20544de58940f9addedbddbd1f2117</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="State Transition" display_value="State Transition" name="x_2338160_enterp_0_transition" sys_domain="global" view="Default view">898dbb28d1c346b195af77e40b9bc71e</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>order</element>
+            <position>12</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>2400c7bb1afe4513955b59cbde49ba69</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="State Transition" display_value="State Transition" name="x_2338160_enterp_0_transition" sys_domain="global" view="Default view">898dbb28d1c346b195af77e40b9bc71e</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.end_split</element>
+            <position>13</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>3c3a90664a8040d682b2bf1d097d7d94</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="State Transition" display_value="State Transition" name="x_2338160_enterp_0_transition" sys_domain="global" view="Default view">898dbb28d1c346b195af77e40b9bc71e</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type>.end_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>guard_script</element>
+            <position>14</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>58eb9b8a5829434fa5f202400377539f</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="State Transition" display_value="State Transition" name="x_2338160_enterp_0_transition" sys_domain="global" view="Default view">898dbb28d1c346b195af77e40b9bc71e</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>description</element>
+            <position>15</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>ffc4cfc99d914e5cab31173f5b8299dc</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="State Transition" display_value="State Transition" name="x_2338160_enterp_0_transition" sys_domain="global" view="Default view">898dbb28d1c346b195af77e40b9bc71e</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_section action="INSERT_OR_UPDATE">
+            <caption>State Transition</caption>
+            <header>false</header>
+            <name>x_2338160_enterp_0_transition</name>
+            <roles/>
+            <sys_class_name>sys_ui_section</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 07:56:06</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>898dbb28d1c346b195af77e40b9bc71e</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>x_2338160_enterp_0_transition</sys_name>
+            <sys_overrides/>
+            <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+            <sys_update_name>sys_ui_section_898dbb28d1c346b195af77e40b9bc71e</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 07:56:06</sys_updated_on>
+            <sys_user/>
+            <title>false</title>
+            <view display_value="Default view" name="NULL">Default view</view>
+            <view_name/>
+        </sys_ui_section>
+    </sys_ui_section>
+</record_update>

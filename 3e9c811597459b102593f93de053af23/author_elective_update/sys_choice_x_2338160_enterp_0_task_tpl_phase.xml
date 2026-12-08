@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_choice action="INSERT_OR_UPDATE" field="phase" table="x_2338160_enterp_0_task_tpl" version="3">
+        <sys_choice_set action="INSERT_OR_UPDATE">
+            <element>phase</element>
+            <name>x_2338160_enterp_0_task_tpl</name>
+            <sys_class_name>sys_choice_set</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 07:55:51</sys_created_on>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>phase</sys_name>
+            <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+            <sys_update_name>sys_choice_x_2338160_enterp_0_task_tpl_phase</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 07:55:51</sys_updated_on>
+        </sys_choice_set>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>phase</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Pre-implementation</label>
+            <language>en</language>
+            <name>x_2338160_enterp_0_task_tpl</name>
+            <sequence>1</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:22:51</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:22:51</sys_updated_on>
+            <value>pre_implementation</value>
+        </sys_choice>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>phase</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Implementation</label>
+            <language>en</language>
+            <name>x_2338160_enterp_0_task_tpl</name>
+            <sequence>2</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:22:51</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:22:51</sys_updated_on>
+            <value>implementation</value>
+        </sys_choice>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>phase</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Validation</label>
+            <language>en</language>
+            <name>x_2338160_enterp_0_task_tpl</name>
+            <sequence>3</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:22:51</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:22:51</sys_updated_on>
+            <value>validation</value>
+        </sys_choice>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>phase</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Post-implementation</label>
+            <language>en</language>
+            <name>x_2338160_enterp_0_task_tpl</name>
+            <sequence>4</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:22:51</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:22:51</sys_updated_on>
+            <value>post_implementation</value>
+        </sys_choice>
+    </sys_choice>
+</record_update>

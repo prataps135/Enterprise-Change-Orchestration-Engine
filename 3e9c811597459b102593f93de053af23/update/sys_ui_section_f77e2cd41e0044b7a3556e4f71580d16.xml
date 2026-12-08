@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_ui_section caption="Approval Policy" section_id="f77e2cd41e0044b7a3556e4f71580d16" sys_domain="global" table="x_2338160_enterp_0_appr_pol" version="3" view="">
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.begin_split</element>
+            <position>0</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>0793c20091f44992843b26ad98bdf660</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type>.begin_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>name</element>
+            <position>1</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>9065c1148a1d4891a6afc2e13215639f</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>path</element>
+            <position>2</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>66e46399b73040d89cba599b595e389a</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>approval_type</element>
+            <position>3</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>d2cf2e0c901145adb723b74b7eddbeff</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>approver_source</element>
+            <position>4</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>3c528a9a7ce34d2eaa6e50521cff86b2</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>approver_user</element>
+            <position>5</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>8b6083471e974d23ad2fc1b3c5be1e29</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>approver_group</element>
+            <position>6</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>f5b4031fb8344a47ae08b351d57c9e7f</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>rule</element>
+            <position>7</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>0b56c4f86d17474bac524ecfad5dffca</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.split</element>
+            <position>8</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>6e1862a24c654336809298cbb2acf60e</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type>.split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>quorum_percent</element>
+            <position>9</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>7e9daac4c17a4bc28f6252fb6dacc2c8</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>mandatory</element>
+            <position>10</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>be36c3baad094402bf458e14425c75fc</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>parallel_group</element>
+            <position>11</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>4d5541e17567479f8f60ca54aa87e238</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>timeout_hours</element>
+            <position>12</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>299bbfab7ab24c9a9ff0868123a62a24</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>on_timeout</element>
+            <position>13</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>373833e376ca4fb0bb1a1290089570c7</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>active</element>
+            <position>14</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>9aa5ac28b116462ca0fd6b8f3f5e394c</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>order</element>
+            <position>15</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>5f2fd165c07a4781a1ab4fe20d637207</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.end_split</element>
+            <position>16</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>b151ce3d91dc4e7886013dbcca7715d1</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type>.end_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>condition</element>
+            <position>17</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>071640b5cf0f475ba9db595496daebea</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>approver_script</element>
+            <position>18</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>278f469add99477b9dcb13dedfb5916b</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>description</element>
+            <position>19</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:03</sys_created_on>
+            <sys_id>c8330dcb876246038d975fff104242d4</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Approval Policy" display_value="Approval Policy" name="x_2338160_enterp_0_appr_pol" sys_domain="global" view="Default view">f77e2cd41e0044b7a3556e4f71580d16</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:03</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_section action="INSERT_OR_UPDATE">
+            <caption>Approval Policy</caption>
+            <header>false</header>
+            <name>x_2338160_enterp_0_appr_pol</name>
+            <roles/>
+            <sys_class_name>sys_ui_section</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 07:56:08</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>f77e2cd41e0044b7a3556e4f71580d16</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>x_2338160_enterp_0_appr_pol</sys_name>
+            <sys_overrides/>
+            <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+            <sys_update_name>sys_ui_section_f77e2cd41e0044b7a3556e4f71580d16</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 07:56:08</sys_updated_on>
+            <sys_user/>
+            <title>false</title>
+            <view display_value="Default view" name="NULL">Default view</view>
+            <view_name/>
+        </sys_ui_section>
+    </sys_ui_section>
+</record_update>

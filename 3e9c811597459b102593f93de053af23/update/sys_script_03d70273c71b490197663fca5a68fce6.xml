@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_script">
+    <sys_script action="INSERT_OR_UPDATE">
+        <abort_action>false</abort_action>
+        <access>package_private</access>
+        <action_delete>false</action_delete>
+        <action_insert>false</action_insert>
+        <action_query>false</action_query>
+        <action_update>true</action_update>
+        <active>true</active>
+        <add_message>false</add_message>
+        <advanced>true</advanced>
+        <change_fields>false</change_fields>
+        <client_callable>false</client_callable>
+        <collection>change_request</collection>
+        <condition/>
+        <description>When the change is cancelled (state 4) or closed unsuccessful, calls EcoEngine.cancel() for every active orchestration on the change, which withdraws outstanding approvals and cancels not-yet-run implementation tasks.</description>
+        <execute_function>false</execute_function>
+        <filter_condition table="change_request">stateCHANGESTO4^ORclose_codeCHANGESTOunsuccessful<item display_value="Canceled" endquery="false" field="state" goto="false" newquery="false" operator="CHANGESTO" or="false" value="4"/>
+            <item display_value="Unsuccessful" endquery="false" field="close_code" goto="false" newquery="false" operator="CHANGESTO" or="true" value="unsuccessful"/>
+        </filter_condition>
+        <is_rest>false</is_rest>
+        <message/>
+        <name>ECO Sync Change Cancellation</name>
+        <order>200</order>
+        <priority>100</priority>
+        <rest_method/>
+        <rest_method_text/>
+        <rest_service/>
+        <rest_service_text/>
+        <rest_variables/>
+        <role_conditions/>
+        <script><![CDATA[/**
+ * ECO Sync Change Cancellation — after update on change_request.
+ *
+ * Keeps the orchestration in step with the ITSM record: cancelling or
+ * closing a change unsuccessfully cancels the active orchestration, which
+ * withdraws outstanding approvals and cancels not-yet-run tasks.
+ */
+;(function executeRule(current, previous) {
+    try {
+        var changeId = '' + current.getUniqueValue()
+        var changeNumber = '' + (current.getValue('number') || changeId)
+
+        var reason = 'Change cancelled on the change request'
+        if ('' + current.getValue('state') === '3') {
+            reason = 'Change closed unsuccessful on the change request'
+        }
+
+        var gr = new GlideRecord('x_2338160_enterp_0_orch')
+        gr.addQuery('change', changeId)
+        gr.addQuery('active', true)
+        gr.query()
+
+        var cancelled = 0
+        var ids = []
+        while (gr.next()) ids.push('' + gr.getUniqueValue())
+
+        if (ids.length === 0) {
+            gs.info('[ECO] ECO Sync Change Cancellation: no active orchestration for change ' + changeNumber)
+            return
+        }
+
+        var engine = new x_2338160_enterp_0.EcoEngine()
+        for (var i = 0; i < ids.length; i++) {
+            if (engine.cancel(ids[i], reason, gs.getUserID())) cancelled++
+        }
+
+        gs.info(
+            '[ECO] ECO Sync Change Cancellation cancelled ' +
+                cancelled +
+                ' of ' +
+                ids.length +
+                ' active orchestration(s) for change ' +
+                changeNumber +
+                ': ' +
+                reason
+        )
+    } catch (e) {
+        gs.error('[ECO] ECO Sync Change Cancellation failed (change save unaffected): ' + e)
+    }
+})(current, previous)
+]]></script>
+        <sys_class_name>sys_script</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:54</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>03d70273c71b490197663fca5a68fce6</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>ECO Sync Change Cancellation</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_03d70273c71b490197663fca5a68fce6</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:54</sys_updated_on>
+        <template/>
+        <when>after</when>
+    </sys_script>
+    <sys_translated_text action="delete_multiple" query="documentkey=03d70273c71b490197663fca5a68fce6"/>
+</record_update>

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_script">
+    <sys_script action="INSERT_OR_UPDATE">
+        <abort_action>false</abort_action>
+        <access>package_private</access>
+        <action_delete>false</action_delete>
+        <action_insert>false</action_insert>
+        <action_query>false</action_query>
+        <action_update>true</action_update>
+        <active>true</active>
+        <add_message>false</add_message>
+        <advanced>true</advanced>
+        <change_fields>false</change_fields>
+        <client_callable>false</client_callable>
+        <collection>x_2338160_enterp_0_impl_task</collection>
+        <condition/>
+        <description>Refuses to let a task be set to running or complete while any of its depends_on tasks is not complete, aborting with a message that names the blocking task keys and writing a transition_blocked audit row. Mirrors the readiness rule EcoTaskOrchestrator.refreshReadiness() applies, so the engine never trips it.</description>
+        <execute_function>false</execute_function>
+        <filter_condition/>
+        <is_rest>false</is_rest>
+        <message/>
+        <name>ECO Task Protect Dependencies</name>
+        <order>100</order>
+        <priority>100</priority>
+        <rest_method/>
+        <rest_method_text/>
+        <rest_service/>
+        <rest_service_text/>
+        <rest_variables/>
+        <role_conditions/>
+        <script><![CDATA[/**
+ * ECO Task Protect Dependencies — before update on
+ * x_2338160_enterp_0_impl_task.
+ *
+ * SERVER-SIDE dependency enforcement. The "ECO Rollback Task Fields" UI
+ * policy and the greyed-out form are cosmetic; this rule is what actually
+ * stops someone starting or closing a task before its predecessors are
+ * complete, no matter whether the edit comes from a form, a list, an import
+ * or a REST call.
+ *
+ * The engine never trips this rule: EcoTaskOrchestrator.refreshReadiness()
+ * only marks a task `ready` once every dependency is complete, so by the
+ * time the executor sets `running` the check below already passes.
+ *
+ * Unknown dependency keys are treated as satisfied, mirroring the
+ * orchestrator's own readiness logic, so a half-configured template graph
+ * degrades rather than deadlocks.
+ */
+;(function executeRule(current, previous) {
+    try {
+        var target = '' + (current.getValue('state') || '')
+        if (target !== 'running' && target !== 'complete') return
+        if (!current.state || !current.state.changes || !current.state.changes()) return
+
+        var raw = '' + (current.getValue('depends_on') || '')
+        if (!raw) return
+
+        var deps = []
+        var parts = raw.split(',')
+        for (var i = 0; i < parts.length; i++) {
+            var key = ('' + parts[i]).replace(/^\s+|\s+$/g, '')
+            if (key) deps.push(key)
+        }
+        if (deps.length === 0) return
+
+        var orchId = '' + (current.getValue('orchestration') || '')
+        if (!orchId) return
+
+        var isRollback = '' + (current.getValue('is_rollback') || '')
+        var rollbackPhase = isRollback === 'true' || isRollback === '1'
+
+        /* Snapshot the sibling tasks in the same phase of the same run. */
+        var states = {}
+        var sib = new GlideRecord('x_2338160_enterp_0_impl_task')
+        sib.addQuery('orchestration', orchId)
+        sib.addQuery('is_rollback', rollbackPhase)
+        sib.query()
+        while (sib.next()) {
+            states['' + sib.getValue('task_key')] = '' + sib.getValue('state')
+        }
+
+        var blocking = []
+        for (var d = 0; d < deps.length; d++) {
+            var depKey = deps[d]
+            if (!Object.prototype.hasOwnProperty.call(states, depKey)) continue // unknown => satisfied
+            if (states[depKey] !== 'complete') {
+                blocking.push(depKey + ' (' + states[depKey] + ')')
+            }
+        }
+
+        if (blocking.length === 0) return
+
+        var taskKey = '' + (current.getValue('task_key') || current.getUniqueValue())
+
+        var message =
+            'ECO: task "' +
+            taskKey +
+            '" cannot be set to ' +
+            target +
+            ' because these prerequisite task(s) are not complete: ' +
+            blocking.join(', ') +
+            '.'
+
+        gs.addErrorMessage(message)
+        current.setAbortAction(true)
+
+        gs.info('[ECO] task dependency guard ABORTED update: ' + message)
+
+        try {
+            new x_2338160_enterp_0.EcoAudit().log(orchId, 'transition_blocked', message, {
+                source: 'form',
+                actor: gs.getUserID(),
+                relatedTable: 'x_2338160_enterp_0_impl_task',
+                relatedRecord: '' + current.getUniqueValue(),
+                payload: { task_key: taskKey, attempted_state: target, blocked_by: blocking },
+            })
+        } catch (eAudit) {
+            gs.error('[ECO] could not audit the blocked task dependency edit: ' + eAudit)
+        }
+    } catch (e) {
+        gs.error('[ECO] ECO Task Protect Dependencies failed (update allowed to continue): ' + e)
+    }
+})(current, previous)
+]]></script>
+        <sys_class_name>sys_script</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:54</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>c36bf6e93dce49c79f88a44664dda082</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>ECO Task Protect Dependencies</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_c36bf6e93dce49c79f88a44664dda082</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:54</sys_updated_on>
+        <template/>
+        <when>before</when>
+    </sys_script>
+    <sys_translated_text action="delete_multiple" query="documentkey=c36bf6e93dce49c79f88a44664dda082"/>
+</record_update>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="f3f9b1589f904c45b2f22b55cc2e1baa" label="State Transition" name="x_2338160_enterp_0_transition" type="collection">
+        <element default="true" label="Active" name="active" type="boolean"/>
+        <element default="all" label="Change Type" name="change_type" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Emergency" sequence="4" value="emergency"/>
+                <element inactive_on_update="false" label="All" sequence="1" value="all"/>
+                <element inactive_on_update="false" label="Standard" sequence="2" value="standard"/>
+                <element inactive_on_update="false" label="Normal" sequence="3" value="normal"/>
+            </choice>
+        </element>
+        <element default="true" hint="The engine may take this transition without human action." label="Automatic" name="auto" type="boolean"/>
+        <element label="Requires Role" max_length="100" name="requires_role" type="string"/>
+        <element default="0" label="Max Retries" name="max_retries" type="integer"/>
+        <element label="To State" mandatory="true" max_length="40" name="to_state" type="string"/>
+        <element default="100" label="Order" name="order" type="integer"/>
+        <element label="Description" max_length="4000" name="description" type="multi_two_lines"/>
+        <element label="From State" mandatory="true" max_length="40" name="from_state" type="string"/>
+        <element hint="Returns true/false; receives the orchestration GlideRecord." label="Guard Script" max_length="8000" name="guard_script" type="script"/>
+        <element display="true" label="Name" mandatory="true" max_length="100" name="name" type="string"/>
+        <element label="Timeout To State" max_length="40" name="timeout_to_state" type="string"/>
+        <element hint="0 = no timeout." label="Timeout (minutes)" name="timeout_minutes" type="integer"/>
+    </element>
+</database>

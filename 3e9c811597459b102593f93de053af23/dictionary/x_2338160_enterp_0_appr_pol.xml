@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="cdc68d8c913d4fbe81d07ddce3929224" label="Approval Policy" name="x_2338160_enterp_0_appr_pol" type="collection">
+        <element default="all_must_approve" label="Rule" name="rule" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="All must approve" sequence="1" value="all_must_approve"/>
+                <element inactive_on_update="false" label="Quorum" sequence="3" value="quorum"/>
+                <element inactive_on_update="false" label="Any one" sequence="2" value="any_one"/>
+            </choice>
+        </element>
+        <element default="100" label="Quorum Percent" name="quorum_percent" type="integer"/>
+        <element label="Approver Script" max_length="8000" name="approver_script" type="script"/>
+        <element default="true" label="Mandatory" name="mandatory" type="boolean"/>
+        <element hint="Encoded query evaluated server-side against change_request." label="Condition" max_length="1000" name="condition" type="string"/>
+        <element default="group" label="Approver Source" name="approver_source" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Script" sequence="7" value="script"/>
+                <element inactive_on_update="false" label="User" sequence="1" value="user"/>
+                <element inactive_on_update="false" label="CI Support Group" sequence="4" value="ci_support_group"/>
+                <element inactive_on_update="false" label="Group" sequence="2" value="group"/>
+                <element inactive_on_update="false" label="Requester Manager" sequence="6" value="requester_manager"/>
+                <element inactive_on_update="false" label="Service Owner" sequence="5" value="service_owner"/>
+                <element inactive_on_update="false" label="CI Owner" sequence="3" value="ci_owner"/>
+            </choice>
+        </element>
+        <element label="Description" max_length="4000" name="description" type="multi_two_lines"/>
+        <element default="48" label="Timeout (hours)" name="timeout_hours" type="integer"/>
+        <element label="Approver User" name="approver_user" reference="sys_user" type="reference"/>
+        <element default="100" label="Order" name="order" type="integer"/>
+        <element label="Approver Group" name="approver_group" reference="sys_user_group" type="reference"/>
+        <element label="Approval Type" name="approval_type" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Business" sequence="3" value="business"/>
+                <element inactive_on_update="false" label="CAB" sequence="5" value="cab"/>
+                <element inactive_on_update="false" label="Application Owner" sequence="2" value="application_owner"/>
+                <element inactive_on_update="false" label="Technical" sequence="1" value="technical"/>
+                <element inactive_on_update="false" label="Security" sequence="4" value="security"/>
+            </choice>
+        </element>
+        <element default="1" hint="All policies sharing a parallel group are requested simultaneously; lower groups complete first." label="Parallel Group" name="parallel_group" type="integer"/>
+        <element label="Change Path" mandatory="true" name="path" reference="x_2338160_enterp_0_path_cfg" type="reference"/>
+        <element default="true" label="Active" name="active" type="boolean"/>
+        <element display="true" label="Name" mandatory="true" max_length="100" name="name" type="string"/>
+        <element default="escalate" label="On Timeout" name="on_timeout" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Auto approve" sequence="2" value="auto_approve"/>
+                <element inactive_on_update="false" label="Hold" sequence="4" value="hold"/>
+                <element inactive_on_update="false" label="Escalate" sequence="1" value="escalate"/>
+                <element inactive_on_update="false" label="Auto reject" sequence="3" value="auto_reject"/>
+            </choice>
+        </element>
+        <index name="index">
+            <element name="approver_group"/>
+        </index>
+        <index name="index2">
+            <element name="approver_user"/>
+        </index>
+        <index name="index3">
+            <element name="path"/>
+        </index>
+    </element>
+</database>

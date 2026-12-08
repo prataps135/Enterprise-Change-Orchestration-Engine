@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>public</access>
+        <active>true</active>
+        <api_name>x_2338160_enterp_0.EcoConstants</api_name>
+        <caller_access>1</caller_access>
+        <client_callable>false</client_callable>
+        <description>ECO single source of truth for table names, state lists, event names, audit/ledger kinds, tuning constants and small mapping helpers.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>EcoConstants</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[/**
+ * EcoConstants — single source of truth for every literal used by the
+ * Enterprise Change Orchestration Engine (table names, state lists, event
+ * names and tunables). No Glide API imports: Script Include context.
+ */
+var EcoConstants = Class.create()
+
+EcoConstants.prototype = {
+    initialize: function () {},
+
+    /* ------------------------------------------------------------------ *
+     * Scope
+     * ------------------------------------------------------------------ */
+    SCOPE: 'x_2338160_enterp_0',
+
+    /* ------------------------------------------------------------------ *
+     * Table names
+     * ------------------------------------------------------------------ */
+    TBL_PATH: 'x_2338160_enterp_0_path_cfg',
+    TBL_APPR_POL: 'x_2338160_enterp_0_appr_pol',
+    TBL_TASK_TPL: 'x_2338160_enterp_0_task_tpl',
+    TBL_TRANSITION: 'x_2338160_enterp_0_transition',
+    TBL_ORCH: 'x_2338160_enterp_0_orch',
+    TBL_CONFLICT: 'x_2338160_enterp_0_conflict',
+    TBL_APPROVAL: 'x_2338160_enterp_0_approval',
+    TBL_TASK: 'x_2338160_enterp_0_impl_task',
+    TBL_AUDIT: 'x_2338160_enterp_0_audit',
+    TBL_LEDGER: 'x_2338160_enterp_0_ledger',
+
+    TBL_CHANGE: 'change_request',
+    TBL_SYSAPPROVAL: 'sysapproval_approver',
+    TBL_USER: 'sys_user',
+    TBL_GROUP: 'sys_user_group',
+    TBL_CMDB_CI: 'cmdb_ci',
+    TBL_CMDB_SERVICE: 'cmdb_ci_service',
+    TBL_CMDB_REL: 'cmdb_rel_ci',
+
+    /* ------------------------------------------------------------------ *
+     * State lists
+     * ------------------------------------------------------------------ */
+    ORCH_STATES: [
+        'draft',
+        'evaluating',
+        'conflict_review',
+        'awaiting_approval',
+        'approved',
+        'scheduled',
+        'implementing',
+        'verifying',
+        'rolling_back',
+        'rolled_back',
+        'recovery_pending',
+        'closed_complete',
+        'closed_failed',
+        'rejected',
+        'cancelled',
+    ],
+
+    TERMINAL_STATES: ['closed_complete', 'closed_failed', 'rejected', 'cancelled'],
+
+    TASK_STATES: [
+        'pending',
+        'blocked',
+        'ready',
+        'running',
+        'complete',
+        'failed',
+        'skipped',
+        'cancelled',
+        'rolled_back',
+        'rollback_failed',
+    ],
+
+    /** Task states from which a task will never run again. */
+    TASK_FINAL_STATES: ['complete', 'failed', 'skipped', 'cancelled', 'rolled_back', 'rollback_failed'],
+
+    /** Task states that mean "the dependency cannot ever complete". */
+    TASK_DEAD_STATES: ['failed', 'skipped', 'cancelled', 'rollback_failed'],
+
+    APPROVAL_STATES: [
+        'not_yet_requested',
+        'requested',
+        'approved',
+        'rejected',
+        'cancelled',
+        'expired',
+        'no_longer_required',
+    ],
+
+    /** Approval states that are decided and will not change again. */
+    APPROVAL_FINAL_STATES: ['approved', 'rejected', 'cancelled', 'expired', 'no_longer_required'],
+
+    CHANGE_TYPES: ['standard', 'normal', 'emergency'],
+
+    ROLLBACK_STRATEGIES: ['automatic', 'manual', 'recovery_task', 'none'],
+
+    /* ------------------------------------------------------------------ *
+     * Tunables
+     * ------------------------------------------------------------------ */
+    /** A pessimistic lock older than this (minutes) is stale and reclaimable. */
+    LOCK_STALE_MINUTES: 10,
+
+    /** Loop guard for EcoEngine.run(). */
+    MAX_ADVANCE_ITERATIONS: 25,
+
+    /** How many active orchestrations the watchdog processes per run. */
+    WATCHDOG_BATCH_SIZE: 200,
+
+    /** How many hops the service-dependency conflict walk takes. */
+    DEPENDENCY_HOPS: 1,
+
+    /* ------------------------------------------------------------------ *
+     * System properties
+     * ------------------------------------------------------------------ */
+    PROP_CHANGE_FREEZE: 'x_2338160_enterp_0.change_freeze.active',
+
+    /* ------------------------------------------------------------------ *
+     * Event names (registered in src/fluent/events/events.now.ts)
+     * ------------------------------------------------------------------ */
+    EVT_APPROVAL_REQUESTED: 'x_2338160_enterp_0.approval.requested',
+    EVT_STATE_CHANGED: 'x_2338160_enterp_0.orch.state_changed',
+    EVT_CONFLICT_BLOCKED: 'x_2338160_enterp_0.orch.conflict_blocked',
+    EVT_FAILED: 'x_2338160_enterp_0.orch.failed',
+    EVT_ROLLBACK_STARTED: 'x_2338160_enterp_0.orch.rollback_started',
+    EVT_ROLLBACK_FAILED: 'x_2338160_enterp_0.orch.rollback_failed',
+    EVT_COMPLETED: 'x_2338160_enterp_0.orch.completed',
+
+    /* ------------------------------------------------------------------ *
+     * Audit event types
+     * ------------------------------------------------------------------ */
+    AUDIT_TYPES: [
+        'state_transition',
+        'transition_blocked',
+        'decision',
+        'conflict',
+        'approval',
+        'task_result',
+        'retry',
+        'timeout',
+        'rollback',
+        'recovery',
+        'notification',
+        'lock',
+        'error',
+    ],
+
+    /* ------------------------------------------------------------------ *
+     * Explicit column lists
+     *
+     * GlideRecord.getFields() is not part of the scoped API, so the engine
+     * snapshots configuration records using these explicit lists.
+     * ------------------------------------------------------------------ */
+    FIELDS_PATH: [
+        'name',
+        'change_type',
+        'active',
+        'order',
+        'require_conflict_check',
+        'allow_conflict_override',
+        'block_on_blocker_conflict',
+        'require_test_plan',
+        'require_rollback_plan',
+        'require_cab',
+        'auto_approve',
+        'min_lead_time_hours',
+        'approval_timeout_hours',
+        'task_retry_limit',
+        'task_timeout_minutes',
+        'rollback_strategy',
+        'max_orchestration_retries',
+        'description',
+    ],
+
+    FIELDS_APPR_POL: [
+        'name',
+        'path',
+        'approval_type',
+        'approver_source',
+        'approver_user',
+        'approver_group',
+        'approver_script',
+        'condition',
+        'rule',
+        'quorum_percent',
+        'mandatory',
+        'parallel_group',
+        'timeout_hours',
+        'on_timeout',
+        'active',
+        'order',
+        'description',
+    ],
+
+    FIELDS_TASK_TPL: [
+        'name',
+        'path',
+        'task_key',
+        'short_description',
+        'depends_on',
+        'phase',
+        'assignment_group',
+        'automated',
+        'execution_script',
+        'critical',
+        'expected_duration_minutes',
+        'retry_limit',
+        'timeout_minutes',
+        'is_rollback',
+        'rollback_for',
+        'rollback_script',
+        'condition',
+        'active',
+        'order',
+    ],
+
+    FIELDS_TRANSITION: [
+        'name',
+        'from_state',
+        'to_state',
+        'change_type',
+        'auto',
+        'guard_script',
+        'requires_role',
+        'timeout_minutes',
+        'timeout_to_state',
+        'max_retries',
+        'active',
+        'order',
+        'description',
+    ],
+
+    /* ------------------------------------------------------------------ *
+     * Getters / helpers
+     * ------------------------------------------------------------------ */
+    getOrchStates: function () {
+        return this.ORCH_STATES.slice()
+    },
+
+    getTerminalStates: function () {
+        return this.TERMINAL_STATES.slice()
+    },
+
+    getTaskStates: function () {
+        return this.TASK_STATES.slice()
+    },
+
+    getApprovalStates: function () {
+        return this.APPROVAL_STATES.slice()
+    },
+
+    getEventNames: function () {
+        return [
+            this.EVT_APPROVAL_REQUESTED,
+            this.EVT_STATE_CHANGED,
+            this.EVT_CONFLICT_BLOCKED,
+            this.EVT_FAILED,
+            this.EVT_ROLLBACK_STARTED,
+            this.EVT_ROLLBACK_FAILED,
+            this.EVT_COMPLETED,
+        ]
+    },
+
+    isTerminal: function (state) {
+        return this.TERMINAL_STATES.indexOf('' + (state || '')) > -1
+    },
+
+    isTaskFinal: function (state) {
+        return this.TASK_FINAL_STATES.indexOf('' + (state || '')) > -1
+    },
+
+    isTaskDead: function (state) {
+        return this.TASK_DEAD_STATES.indexOf('' + (state || '')) > -1
+    },
+
+    isApprovalFinal: function (state) {
+        return this.APPROVAL_FINAL_STATES.indexOf('' + (state || '')) > -1
+    },
+
+    /**
+     * Map a change_request.type value onto an engine change_type.
+     * Anything unrecognised falls back to 'normal'.
+     */
+    mapChangeType: function (rawType) {
+        var t = ('' + (rawType || '')).toLowerCase()
+        if (t === 'standard') return 'standard'
+        if (t === 'emergency') return 'emergency'
+        if (t === 'normal') return 'normal'
+        return 'normal'
+    },
+
+    type: 'EcoConstants',
+}
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:56</sys_created_on>
+        <sys_id>4755c694da5340c6a8ecb06739b4ce87</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>EcoConstants</sys_name>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_include_4755c694da5340c6a8ecb06739b4ce87</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:56</sys_updated_on>
+    </sys_script_include>
+</record_update>

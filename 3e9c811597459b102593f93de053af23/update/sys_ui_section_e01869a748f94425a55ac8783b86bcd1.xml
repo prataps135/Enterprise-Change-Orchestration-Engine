@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_ui_section caption="Change Conflict" section_id="e01869a748f94425a55ac8783b86bcd1" sys_domain="global" table="x_2338160_enterp_0_conflict" version="3" view="">
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.begin_split</element>
+            <position>0</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>f4be802069f640a992d438d71fd3f091</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Conflict" display_value="Change Conflict" name="x_2338160_enterp_0_conflict" sys_domain="global" view="Default view">e01869a748f94425a55ac8783b86bcd1</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type>.begin_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>orchestration</element>
+            <position>1</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>9bba85db3d764eaf991538ace0359b11</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Conflict" display_value="Change Conflict" name="x_2338160_enterp_0_conflict" sys_domain="global" view="Default view">e01869a748f94425a55ac8783b86bcd1</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>change</element>
+            <position>2</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>ce7aab5c9cdb4c239334a555ec94f5a5</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Conflict" display_value="Change Conflict" name="x_2338160_enterp_0_conflict" sys_domain="global" view="Default view">e01869a748f94425a55ac8783b86bcd1</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>conflicting_change</element>
+            <position>3</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>99ff7c29d3d043daa893df48975b769d</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Conflict" display_value="Change Conflict" name="x_2338160_enterp_0_conflict" sys_domain="global" view="Default view">e01869a748f94425a55ac8783b86bcd1</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>ci</element>
+            <position>4</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>706fa5756d6c40ac8df0d1c67df161ef</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Conflict" display_value="Change Conflict" name="x_2338160_enterp_0_conflict" sys_domain="global" view="Default view">e01869a748f94425a55ac8783b86bcd1</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>conflict_type</element>
+            <position>5</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>2240b3cb50e64c11b54b796c70ee06d9</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Conflict" display_value="Change Conflict" name="x_2338160_enterp_0_conflict" sys_domain="global" view="Default view">e01869a748f94425a55ac8783b86bcd1</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.split</element>
+            <position>6</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>5abe74e0dd3f47eba690081b176f7d64</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Conflict" display_value="Change Conflict" name="x_2338160_enterp_0_conflict" sys_domain="global" view="Default view">e01869a748f94425a55ac8783b86bcd1</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type>.split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>severity</element>
+            <position>7</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>927e230279c0408494ed4c6d0b0a007d</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Conflict" display_value="Change Conflict" name="x_2338160_enterp_0_conflict" sys_domain="global" view="Default view">e01869a748f94425a55ac8783b86bcd1</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>state</element>
+            <position>8</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>d2eda6216a554b5fa4ac5b042972c9bf</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Conflict" display_value="Change Conflict" name="x_2338160_enterp_0_conflict" sys_domain="global" view="Default view">e01869a748f94425a55ac8783b86bcd1</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>fingerprint</element>
+            <position>9</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>492b51d7921547a093328db318905bf6</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Conflict" display_value="Change Conflict" name="x_2338160_enterp_0_conflict" sys_domain="global" view="Default view">e01869a748f94425a55ac8783b86bcd1</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>overridden_by</element>
+            <position>10</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>c9b3668223a44860bcc4a1adf1cfac16</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Conflict" display_value="Change Conflict" name="x_2338160_enterp_0_conflict" sys_domain="global" view="Default view">e01869a748f94425a55ac8783b86bcd1</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.end_split</element>
+            <position>11</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>b797e11ade6b4c518f071ec4656cd7b3</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Conflict" display_value="Change Conflict" name="x_2338160_enterp_0_conflict" sys_domain="global" view="Default view">e01869a748f94425a55ac8783b86bcd1</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type>.end_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>detail</element>
+            <position>12</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>423279430d874702b5225bf8e3b39efd</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Conflict" display_value="Change Conflict" name="x_2338160_enterp_0_conflict" sys_domain="global" view="Default view">e01869a748f94425a55ac8783b86bcd1</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>override_reason</element>
+            <position>13</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>ee4608303cf04e1387d0728377764be8</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Change Conflict" display_value="Change Conflict" name="x_2338160_enterp_0_conflict" sys_domain="global" view="Default view">e01869a748f94425a55ac8783b86bcd1</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_section action="INSERT_OR_UPDATE">
+            <caption>Change Conflict</caption>
+            <header>false</header>
+            <name>x_2338160_enterp_0_conflict</name>
+            <roles/>
+            <sys_class_name>sys_ui_section</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 07:56:08</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>e01869a748f94425a55ac8783b86bcd1</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>x_2338160_enterp_0_conflict</sys_name>
+            <sys_overrides/>
+            <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+            <sys_update_name>sys_ui_section_e01869a748f94425a55ac8783b86bcd1</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 07:56:08</sys_updated_on>
+            <sys_user/>
+            <title>false</title>
+            <view display_value="Default view" name="NULL">Default view</view>
+            <view_name/>
+        </sys_ui_section>
+    </sys_ui_section>
+</record_update>

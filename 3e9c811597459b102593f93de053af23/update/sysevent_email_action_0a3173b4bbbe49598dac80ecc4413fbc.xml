@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sysevent_email_action">
+    <sysevent_email_action action="INSERT_OR_UPDATE">
+        <action_insert>false</action_insert>
+        <action_update>false</action_update>
+        <active>true</active>
+        <advanced_condition/>
+        <affected_field_on_event/>
+        <category display_value="Uncategorized" name="Uncategorized">c97d83137f4432005f58108c3ffa917a</category>
+        <collection>x_2338160_enterp_0_approval</collection>
+        <condition/>
+        <content_type>text/html</content_type>
+        <default_digest>false</default_digest>
+        <default_interval/>
+        <description>Sent once per approval record when EcoApprovalCoordinator.requestGroup() raises x_2338160_enterp_0.approval.requested through EcoAudit.fireEventOnce. Goes to the named approver and to the approving group.</description>
+        <digest_from/>
+        <digest_html/>
+        <digest_reply_to/>
+        <digest_separator_html><![CDATA[<p>&nbsp;</p>
+<hr>
+<p>&nbsp;</p>]]></digest_separator_html>
+        <digest_separator_text><![CDATA[--------------------------------------------------------------------------------
+]]></digest_separator_text>
+        <digest_subject/>
+        <digest_template/>
+        <digest_text/>
+        <digest_type>single</digest_type>
+        <digestable>false</digestable>
+        <enable_dynamic_translation>false</enable_dynamic_translation>
+        <event_name>x_2338160_enterp_0.approval.requested</event_name>
+        <event_parm_1>false</event_parm_1>
+        <event_parm_2>false</event_parm_2>
+        <exclude_delegates>false</exclude_delegates>
+        <force_delivery>false</force_delivery>
+        <from/>
+        <generation_type>event</generation_type>
+        <importance>high</importance>
+        <include_attachments>false</include_attachments>
+        <item>event.parm1</item>
+        <item_table/>
+        <mandatory>true</mandatory>
+        <message/>
+        <message_html><![CDATA[<p>Your approval is required before this change can be implemented.</p><ul><li><strong>Change:</strong> ${orchestration.change.number} - ${orchestration.change.short_description}</li><li><strong>Orchestration:</strong> ${orchestration.number}</li><li><strong>Approval type:</strong> ${approval_type}</li><li><strong>Decision rule:</strong> ${rule}</li><li><strong>Mandatory:</strong> ${mandatory}</li><li><strong>Due by:</strong> ${due}</li><li><strong>Parallel group:</strong> ${parallel_group}</li></ul><p>Every other approval in parallel group ${parallel_group} was requested at the same moment as this one, so they can all be decided simultaneously. The next approval group is only requested once this group clears.</p><p>Use the <strong>Approve</strong> or <strong>Reject</strong> button on the approval record. A rejection must carry comments.</p><p>Open the approval: ${URI_REF}</p>]]></message_html>
+        <message_list/>
+        <message_text/>
+        <name>ECO Approval Requested</name>
+        <omit_watermark>false</omit_watermark>
+        <order>100</order>
+        <push_message_only>false</push_message_only>
+        <recipient_fields>approver,group</recipient_fields>
+        <recipient_groups/>
+        <recipient_users/>
+        <reply_to/>
+        <send_self>false</send_self>
+        <sms_alternate/>
+        <style/>
+        <subject>ECO: ${approval_type} approval required for change ${orchestration.change.number} (${orchestration.n</subject>
+        <subscribable>false</subscribable>
+        <sys_class_name>sysevent_email_action</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:09</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>0a3173b4bbbe49598dac80ecc4413fbc</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>ECO Approval Requested</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sysevent_email_action_0a3173b4bbbe49598dac80ecc4413fbc</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:09</sys_updated_on>
+        <sys_version>2</sys_version>
+        <template/>
+        <type>email</type>
+        <weight>0</weight>
+    </sysevent_email_action>
+</record_update>

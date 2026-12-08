@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="2d672997a0614c4b83f0ffa7c11cd192" label="Change Orchestration" name="x_2338160_enterp_0_orch" type="collection">
+        <element label="Approvals Rejected" name="approval_rejected" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element label="Lock Time" name="lock_time" read_only="true" read_only_option="instance_configured" type="glide_date_time"/>
+        <element label="Locked" name="locked" read_only="true" read_only_option="instance_configured" type="boolean"/>
+        <element label="Approvals Pending" name="approval_pending" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element label="Run Count" name="run_count" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element label="Approvals Approved" name="approval_approved" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element label="Conflict Count" name="conflict_count" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element label="Tasks Total" name="task_total" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element label="Tasks Failed" name="task_failed" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element label="Approvals Total" name="approval_total" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element default="true" label="Active" name="active" type="boolean"/>
+        <element default="3" label="Max Retries" name="max_retries" type="integer"/>
+        <element label="Active Approval Group" name="approval_group_active" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element default="none" label="Recovery Mode" name="recovery_mode" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Auto rollback" sequence="2" value="auto_rollback"/>
+                <element inactive_on_update="false" label="Forward fix" sequence="4" value="forward_fix"/>
+                <element inactive_on_update="false" label="None" sequence="1" value="none"/>
+                <element inactive_on_update="false" label="Manual recovery" sequence="3" value="manual_recovery"/>
+            </choice>
+        </element>
+        <element label="Last Evaluated" name="last_evaluated" read_only="true" read_only_option="instance_configured" type="glide_date_time"/>
+        <element default="not_required" label="Rollback State" name="rollback_state" read_only="true" read_only_option="instance_configured" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Not required" sequence="1" value="not_required"/>
+                <element inactive_on_update="false" label="Manual required" sequence="6" value="manual_required"/>
+                <element inactive_on_update="false" label="Complete" sequence="4" value="complete"/>
+                <element inactive_on_update="false" label="In progress" sequence="3" value="in_progress"/>
+                <element inactive_on_update="false" label="Pending" sequence="2" value="pending"/>
+                <element inactive_on_update="false" label="Failed" sequence="5" value="failed"/>
+            </choice>
+        </element>
+        <element label="Conflict Override" name="conflict_override" type="boolean"/>
+        <element label="Window Start" name="window_start" type="glide_date_time"/>
+        <element label="Tasks Skipped" name="task_skipped" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element label="Window End" name="window_end" type="glide_date_time"/>
+        <element label="Lock Token" max_length="64" name="lock_token" read_only="true" read_only_option="instance_configured" type="string"/>
+        <element label="Tasks Complete" name="task_complete" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element label="Timeout At" name="timeout_at" read_only="true" read_only_option="instance_configured" type="glide_date_time"/>
+        <element label="Failure Reason" max_length="4000" name="failure_reason" read_only="true" read_only_option="instance_configured" type="multi_two_lines"/>
+        <element label="Blocker Count" name="blocker_count" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element label="Change Path" name="path" reference="x_2338160_enterp_0_path_cfg" type="reference"/>
+        <element label="Change Request" mandatory="true" name="change" reference="change_request" type="reference"/>
+        <element label="Change Type" name="change_type" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Emergency" sequence="3" value="emergency"/>
+                <element inactive_on_update="false" label="Normal" sequence="2" value="normal"/>
+                <element inactive_on_update="false" label="Standard" sequence="1" value="standard"/>
+            </choice>
+        </element>
+        <element label="State Entered" name="state_entered" read_only="true" read_only_option="instance_configured" type="glide_date_time"/>
+        <element label="Work notes" name="work_notes" type="journal_input"/>
+        <element label="Retry Count" name="retry_count" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element label="Conflict Override Reason" max_length="4000" name="conflict_override_reason" type="multi_two_lines"/>
+        <element default="draft" label="State" name="state" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Closed Failed" sequence="13" value="closed_failed"/>
+                <element inactive_on_update="false" label="Verifying" sequence="8" value="verifying"/>
+                <element inactive_on_update="false" label="Evaluating" sequence="2" value="evaluating"/>
+                <element inactive_on_update="false" label="Scheduled" sequence="6" value="scheduled"/>
+                <element inactive_on_update="false" label="Implementing" sequence="7" value="implementing"/>
+                <element inactive_on_update="false" label="Rejected" sequence="14" value="rejected"/>
+                <element inactive_on_update="false" label="Closed Complete" sequence="12" value="closed_complete"/>
+                <element inactive_on_update="false" label="Approved" sequence="5" value="approved"/>
+                <element inactive_on_update="false" label="Rolled Back" sequence="10" value="rolled_back"/>
+                <element inactive_on_update="false" label="Awaiting Approval" sequence="4" value="awaiting_approval"/>
+                <element inactive_on_update="false" label="Conflict Review" sequence="3" value="conflict_review"/>
+                <element inactive_on_update="false" label="Draft" sequence="1" value="draft"/>
+                <element inactive_on_update="false" label="Cancelled" sequence="15" value="cancelled"/>
+                <element inactive_on_update="false" label="Rolling Back" sequence="9" value="rolling_back"/>
+                <element inactive_on_update="false" label="Recovery Pending" sequence="11" value="recovery_pending"/>
+            </choice>
+        </element>
+        <element label="Previous State" max_length="40" name="previous_state" read_only="true" read_only_option="instance_configured" type="string"/>
+        <element default="javascript:global.getNextObjNumberPadded();" display="true" label="Number" max_length="40" name="number" type="string"/>
+        <index name="index">
+            <element name="change"/>
+        </index>
+        <index name="index2">
+            <element name="path"/>
+        </index>
+    </element>
+</database>

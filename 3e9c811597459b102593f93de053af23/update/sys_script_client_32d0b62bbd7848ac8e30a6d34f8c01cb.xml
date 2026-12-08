@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_script_client">
+    <sys_script_client action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <applies_extended>false</applies_extended>
+        <condition/>
+        <description>Non-blocking conflict preview via EcoAjax.previewConflicts when the planned end changes. Skips isLoading and empty values.</description>
+        <field>end_date</field>
+        <global>true</global>
+        <isolate_script>false</isolate_script>
+        <messages/>
+        <name>ECO Conflict Preview - Planned End</name>
+        <order>200</order>
+        <script><![CDATA[/**
+ * ECO Conflict Preview — shared onChange body for cmdb_ci, start_date and
+ * end_date on change_request.
+ *
+ * Read-only and non-blocking: EcoAjax.previewConflicts never writes conflict
+ * records. The authoritative detection is EcoConflictDetector.detect(), run
+ * by the engine when the orchestration is evaluated.
+ */
+function onChange(control, oldValue, newValue, isLoading) {
+    try {
+        if (isLoading) return
+        if (newValue === '' || newValue === null || newValue === undefined) return
+
+        var sysId = g_form.getUniqueValue()
+        if (!sysId || g_form.isNewRecord()) return
+
+        var ga = new GlideAjax('x_2338160_enterp_0.EcoAjax')
+        ga.addParam('sysparm_name', 'previewConflicts')
+        ga.addParam('sysparm_change', sysId)
+
+        ga.getXMLAnswer(function (answer) {
+            try {
+                if (!answer) return
+
+                var data = JSON.parse(answer)
+                if (!data) return
+
+                var total = parseInt(data.total, 10) || 0
+                var blockers = parseInt(data.blockers, 10) || 0
+                var items = data.items || []
+
+                var warnings = 0
+                for (var w = 0; w < items.length; w++) {
+                    if (items[w] && items[w].severity === 'warning') warnings++
+                }
+
+                if (total === 0) {
+                    g_form.addInfoMessage('ECO conflict preview: no scheduling conflicts detected.')
+                    return
+                }
+
+                var lines = []
+                var shown = items.length > 3 ? 3 : items.length
+                for (var i = 0; i < shown; i++) {
+                    var it = items[i] || {}
+                    lines.push('[' + (it.severity || '?') + '] ' + (it.type || '?') + ': ' + (it.detail || ''))
+                }
+
+                var more = items.length > shown ? ' (+' + (items.length - shown) + ' more)' : ''
+
+                g_form.addInfoMessage(
+                    'ECO conflict preview: ' +
+                        total +
+                        ' conflict(s) — ' +
+                        blockers +
+                        ' blocker(s), ' +
+                        warnings +
+                        ' warning(s). ' +
+                        lines.join(' | ') +
+                        more +
+                        ' This is a preview only; the orchestration re-detects conflicts when it runs.'
+                )
+            } catch (eInner) {
+                jslog('[ECO] Conflict Preview could not render: ' + eInner)
+            }
+        })
+    } catch (e) {
+        jslog('[ECO] Conflict Preview failed: ' + e)
+    }
+}
+]]></script>
+        <sys_class_name>sys_script_client</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:54</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>32d0b62bbd7848ac8e30a6d34f8c01cb</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>ECO Conflict Preview - Planned End</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_client_32d0b62bbd7848ac8e30a6d34f8c01cb</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:54</sys_updated_on>
+        <table>change_request</table>
+        <type>onChange</type>
+        <ui_type>10</ui_type>
+        <view/>
+    </sys_script_client>
+</record_update>

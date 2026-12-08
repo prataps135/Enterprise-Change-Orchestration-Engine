@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_script_client">
+    <sys_script_client action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <applies_extended>false</applies_extended>
+        <condition/>
+        <description>Calls EcoAjax.validateChange for the current change and renders the resolved path + change type as an info message plus each outstanding requirement as a field message. States explicitly that the same rules are enforced on save by the "ECO Validate Change Path" business rule.</description>
+        <field/>
+        <global>true</global>
+        <isolate_script>false</isolate_script>
+        <messages/>
+        <name>ECO Change Path Hints</name>
+        <order>200</order>
+        <script><![CDATA[/**
+ * ECO Change Path Hints — onLoad on change_request.
+ *
+ * ADVISORY ONLY. Everything shown here is also enforced on save by the
+ * "ECO Validate Change Path" business rule, which aborts the save. The
+ * message text says so explicitly so nobody mistakes this for the control.
+ */
+function onLoad() {
+    try {
+        if (g_form.isNewRecord()) return
+
+        var sysId = g_form.getUniqueValue()
+        if (!sysId) return
+
+        var ga = new GlideAjax('x_2338160_enterp_0.EcoAjax')
+        ga.addParam('sysparm_name', 'validateChange')
+        ga.addParam('sysparm_change', sysId)
+
+        ga.getXMLAnswer(function (answer) {
+            try {
+                if (!answer) return
+
+                var data = JSON.parse(answer)
+                if (!data) return
+
+                var path = data.path || ''
+                var changeType = data.change_type || ''
+
+                if (path) {
+                    g_form.addInfoMessage(
+                        'ECO change path: "' +
+                            path +
+                            '" (change type: ' +
+                            changeType +
+                            '). These rules are also enforced on save by the server.'
+                    )
+                } else {
+                    g_form.addInfoMessage(
+                        'ECO: no active change path configuration matches change type "' +
+                            changeType +
+                            '", so no ECO governance rules will be applied to this change.'
+                    )
+                }
+
+                var errors = data.errors || []
+                if (!errors.length) return
+
+                g_form.addInfoMessage(
+                    'ECO found ' +
+                        errors.length +
+                        ' outstanding change-path requirement(s). These are ALSO enforced on save by the server — the save will be blocked until they are resolved.'
+                )
+
+                for (var i = 0; i < errors.length; i++) {
+                    var text = '' + errors[i]
+                    var field = ''
+
+                    if (text.indexOf('backout') > -1 || text.indexOf('rollback plan') > -1) field = 'backout_plan'
+                    else if (text.indexOf('test plan') > -1) field = 'test_plan'
+                    else if (text.indexOf('CAB') > -1) field = 'cab_required'
+                    else if (text.indexOf('justification') > -1) field = 'justification'
+                    else if (text.indexOf('lead time') > -1 || text.indexOf('planned start') > -1)
+                        field = 'start_date'
+                    else if (text.indexOf('Planned end') > -1) field = 'end_date'
+
+                    if (field) g_form.showFieldMsg(field, text, 'error', false)
+                    else g_form.addErrorMessage(text)
+                }
+            } catch (eInner) {
+                // Advisory UX only — never let a hint break the form.
+                jslog('[ECO] Change Path Hints could not render: ' + eInner)
+            }
+        })
+    } catch (e) {
+        jslog('[ECO] Change Path Hints failed: ' + e)
+    }
+}
+]]></script>
+        <sys_class_name>sys_script_client</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:54</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>5b1c3add3f3844cd8cebe30f2b32beb6</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>ECO Change Path Hints</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_client_5b1c3add3f3844cd8cebe30f2b32beb6</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:54</sys_updated_on>
+        <table>change_request</table>
+        <type>onLoad</type>
+        <ui_type>10</ui_type>
+        <view/>
+    </sys_script_client>
+</record_update>

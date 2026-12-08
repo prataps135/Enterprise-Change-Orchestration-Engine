@@ -1,0 +1,653 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>public</access>
+        <active>true</active>
+        <api_name>x_2338160_enterp_0.EcoConflictDetector</api_name>
+        <caller_access>1</caller_access>
+        <client_callable>false</client_callable>
+        <description>ECO conflict detection: CI overlap, window overlap, service dependency, lead time, change freeze and blackout windows. Convergent and fingerprint-idempotent.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>EcoConflictDetector</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[/**
+ * EcoConflictDetector — scheduling / CI / policy conflict detection.
+ *
+ * Detection is CONVERGENT, not additive: every run re-derives the full set
+ * of fingerprints, reuses matching rows and resolves the rest. Creation is
+ * guarded by the idempotency ledger so repeated evaluation of the same
+ * change never produces duplicate conflict rows.
+ */
+var EcoConflictDetector = Class.create()
+
+EcoConflictDetector.prototype = {
+    initialize: function () {
+        this.C = new x_2338160_enterp_0.EcoConstants()
+        this.audit = new x_2338160_enterp_0.EcoAudit()
+        this.config = new x_2338160_enterp_0.EcoConfig()
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Helpers
+     * ------------------------------------------------------------------ */
+
+    _orchNumber: function (orchGr) {
+        try {
+            return '' + (orchGr.getValue('number') || orchGr.getUniqueValue())
+        } catch (e) {
+            return 'ECO(unknown)'
+        }
+    },
+
+    _epoch: function (value) {
+        var gdt = value ? new GlideDateTime('' + value) : new GlideDateTime()
+        return gdt.getNumericValue() * 1
+    },
+
+    _bool: function (obj, field) {
+        var v = obj ? obj[field] : ''
+        return v === true || v === 'true' || v === '1' || v === 1
+    },
+
+    _int: function (obj, field, dflt) {
+        var n = parseInt(obj ? obj[field] : '', 10)
+        return isNaN(n) ? (dflt === undefined ? 0 : dflt) : n
+    },
+
+    _fingerprint: function (conflictType, conflictingChange, ci) {
+        return '' + conflictType + '|' + (conflictingChange || '') + '|' + (ci || '')
+    },
+
+    /** Base query for "other active changes" that may collide. */
+    _activeChangeQuery: function (excludeChangeId) {
+        var gr = new GlideRecord(this.C.TBL_CHANGE)
+        gr.addQuery('active', true)
+        gr.addQuery('state', 'NOT IN', '3,4')
+        if (excludeChangeId) gr.addQuery('sys_id', '!=', '' + excludeChangeId)
+        try {
+            if (gr.isValidField('exclude_from_conflict_detection')) {
+                gr.addQuery('exclude_from_conflict_detection', '!=', true)
+            }
+        } catch (e) {
+            /* field not present on this instance: nothing to exclude */
+        }
+        return gr
+    },
+
+    _addWindowOverlap: function (gr, windowStart, windowEnd) {
+        // other.start_date <= this.end_date AND other.end_date >= this.start_date
+        gr.addQuery('start_date', '<=', '' + windowEnd)
+        gr.addQuery('end_date', '>=', '' + windowStart)
+        return gr
+    },
+
+    _changeLabel: function (gr) {
+        try {
+            return '' + (gr.getValue('number') || gr.getUniqueValue())
+        } catch (e) {
+            return '(change)'
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Scan (pure: produces candidate conflicts, writes nothing)
+     * ------------------------------------------------------------------ */
+
+    /**
+     * @param {GlideRecord} changeGr
+     * @param {object|null} pathObj flattened path_cfg
+     * @param {string} changeType
+     * @return {object[]} candidate conflicts
+     */
+    _scan: function (changeGr, pathObj, changeType) {
+        var items = []
+        if (!changeGr) return items
+
+        var self = this
+        var changeId = '' + changeGr.getUniqueValue()
+        var ci = '' + (changeGr.getValue('cmdb_ci') || '')
+        var service = '' + (changeGr.getValue('business_service') || '')
+        var startDate = '' + (changeGr.getValue('start_date') || '')
+        var endDate = '' + (changeGr.getValue('end_date') || '')
+        var ct = '' + (changeType || 'normal')
+
+        var push = function (type, severity, detail, conflictingChange, ciId) {
+            items.push({
+                conflict_type: type,
+                severity: severity,
+                detail: detail,
+                conflicting_change: '' + (conflictingChange || ''),
+                ci: '' + (ciId || ''),
+                fingerprint: self._fingerprint(type, conflictingChange, ciId),
+            })
+        }
+
+        /* ---- ci_overlap (blocker) ---- */
+        var ciOverlapChanges = {}
+        if (ci && startDate && endDate) {
+            try {
+                var co = this._activeChangeQuery(changeId)
+                co.addQuery('cmdb_ci', ci)
+                this._addWindowOverlap(co, startDate, endDate)
+                co.query()
+                while (co.next()) {
+                    var otherId = '' + co.getUniqueValue()
+                    ciOverlapChanges[otherId] = true
+                    push(
+                        'ci_overlap',
+                        'blocker',
+                        'Change ' +
+                            this._changeLabel(co) +
+                            ' is scheduled on the same configuration item with an overlapping window (' +
+                            co.getValue('start_date') +
+                            ' .. ' +
+                            co.getValue('end_date') +
+                            ').',
+                        otherId,
+                        ci
+                    )
+                }
+            } catch (e) {
+                gs.error('[ECO] ci_overlap detection failed for change ' + changeId + ': ' + e)
+            }
+        }
+
+        /* ---- window_overlap (warning): same service, different CI ---- */
+        if (service && startDate && endDate) {
+            try {
+                var wo = this._activeChangeQuery(changeId)
+                wo.addQuery('business_service', service)
+                this._addWindowOverlap(wo, startDate, endDate)
+                wo.query()
+                while (wo.next()) {
+                    var wId = '' + wo.getUniqueValue()
+                    var wCi = '' + (wo.getValue('cmdb_ci') || '')
+                    if (ci && wCi === ci) continue // already a ci_overlap blocker
+                    push(
+                        'window_overlap',
+                        'warning',
+                        'Change ' +
+                            this._changeLabel(wo) +
+                            ' affects the same business service in an overlapping window.',
+                        wId,
+                        wCi
+                    )
+                }
+            } catch (e2) {
+                gs.error('[ECO] window_overlap detection failed for change ' + changeId + ': ' + e2)
+            }
+        }
+
+        /* ---- service_dependency (warning / blocker on services) ---- */
+        if (ci && startDate && endDate) {
+            try {
+                var related = this._relatedCis(ci)
+                for (var r = 0; r < related.length; r++) {
+                    var relCi = related[r]
+                    var sd = this._activeChangeQuery(changeId)
+                    sd.addQuery('cmdb_ci', relCi)
+                    this._addWindowOverlap(sd, startDate, endDate)
+                    sd.query()
+                    while (sd.next()) {
+                        var sId = '' + sd.getUniqueValue()
+                        if (ciOverlapChanges[sId]) continue
+                        var isService = this._isService(relCi)
+                        push(
+                            'service_dependency',
+                            isService ? 'blocker' : 'warning',
+                            'Change ' +
+                                this._changeLabel(sd) +
+                                ' touches related CI ' +
+                                this._ciLabel(relCi) +
+                                ' (one hop from this change CI) in an overlapping window.',
+                            sId,
+                            relCi
+                        )
+                    }
+                }
+            } catch (e3) {
+                gs.error('[ECO] service_dependency detection failed for change ' + changeId + ': ' + e3)
+            }
+        }
+
+        /* ---- lead_time ---- */
+        var minLead = this._int(pathObj, 'min_lead_time_hours', 0)
+        if (minLead > 0 && startDate) {
+            try {
+                var hoursAway = (this._epoch(startDate) - this._epoch(null)) / 3600000
+                if (hoursAway < minLead) {
+                    push(
+                        'lead_time',
+                        ct === 'emergency' ? 'warning' : 'blocker',
+                        'Change starts in ' +
+                            Math.round(hoursAway * 10) / 10 +
+                            'h but the path requires at least ' +
+                            minLead +
+                            'h lead time.' +
+                            (ct === 'emergency' ? ' Emergency changes may bypass lead time.' : ''),
+                        '',
+                        ci
+                    )
+                }
+            } catch (e4) {
+                gs.error('[ECO] lead_time detection failed for change ' + changeId + ': ' + e4)
+            }
+        }
+
+        /* ---- change_freeze ---- */
+        try {
+            var freeze = '' + gs.getProperty(this.C.PROP_CHANGE_FREEZE, 'false')
+            if (freeze === 'true' && ct !== 'emergency') {
+                push(
+                    'change_freeze',
+                    'blocker',
+                    'An enterprise change freeze is active (' +
+                        this.C.PROP_CHANGE_FREEZE +
+                        '=true). Only emergency changes may proceed.',
+                    '',
+                    ci
+                )
+            }
+        } catch (e5) {
+            gs.error('[ECO] change_freeze detection failed for change ' + changeId + ': ' + e5)
+        }
+
+        /* ---- blackout_window ---- */
+        try {
+            if (changeGr.isValidField('outside_maintenance_schedule')) {
+                var outside = '' + (changeGr.getValue('outside_maintenance_schedule') || '')
+                if (outside === 'true' || outside === '1') {
+                    push(
+                        'blackout_window',
+                        'warning',
+                        'The change window falls outside the maintenance schedule of the affected CI.',
+                        '',
+                        ci
+                    )
+                }
+            }
+        } catch (e6) {
+            gs.error('[ECO] blackout_window detection failed for change ' + changeId + ': ' + e6)
+        }
+
+        return items
+    },
+
+    /** One hop out of cmdb_rel_ci in both directions. */
+    _relatedCis: function (ciId) {
+        var out = []
+        var seen = {}
+        if (!ciId) return out
+        try {
+            var rel = new GlideRecord(this.C.TBL_CMDB_REL)
+            var q = rel.addQuery('parent', '' + ciId)
+            q.addOrCondition('child', '' + ciId)
+            rel.query()
+            while (rel.next()) {
+                var parent = '' + (rel.getValue('parent') || '')
+                var child = '' + (rel.getValue('child') || '')
+                var other = parent === '' + ciId ? child : parent
+                if (!other || other === '' + ciId || seen[other]) continue
+                seen[other] = true
+                out.push(other)
+            }
+        } catch (e) {
+            gs.error('[ECO] _relatedCis walk failed for CI ' + ciId + ': ' + e)
+        }
+        return out
+    },
+
+    _isService: function (ciId) {
+        if (!ciId) return false
+        try {
+            var gr = new GlideRecord(this.C.TBL_CMDB_SERVICE)
+            return gr.get('' + ciId)
+        } catch (e) {
+            return false
+        }
+    },
+
+    _ciLabel: function (ciId) {
+        if (!ciId) return '(none)'
+        try {
+            var gr = new GlideRecord(this.C.TBL_CMDB_CI)
+            if (gr.get('' + ciId)) return '' + (gr.getValue('name') || ciId)
+        } catch (e) {
+            /* ignore */
+        }
+        return '' + ciId
+    },
+
+    /* ------------------------------------------------------------------ *
+     * detect()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Detect, persist and converge conflicts for an orchestration.
+     *
+     * @param {GlideRecord} orchGr
+     * @return {{total:number, blockers:number, created:number, resolved:number}}
+     */
+    detect: function (orchGr) {
+        var summary = { total: 0, blockers: 0, created: 0, resolved: 0 }
+        var number = '?'
+        try {
+            if (!orchGr) return summary
+            number = this._orchNumber(orchGr)
+            var orchId = '' + orchGr.getUniqueValue()
+            var changeId = '' + (orchGr.getValue('change') || '')
+            var changeType = '' + (orchGr.getValue('change_type') || 'normal')
+
+            var changeGr = new GlideRecord(this.C.TBL_CHANGE)
+            if (!changeId || !changeGr.get(changeId)) {
+                gs.error('[ECO] ' + number + ' conflict detection aborted: change ' + changeId + ' not readable')
+                this.audit.log(orchGr, 'error', 'Conflict detection aborted: change not readable', {
+                    source: 'engine',
+                    payload: { change: changeId },
+                })
+                return summary
+            }
+
+            var pathObj = this.config.getPathById(orchGr.getValue('path'))
+            var items = this._scan(changeGr, pathObj, changeType)
+
+            var seenFingerprints = {}
+            for (var i = 0; i < items.length; i++) {
+                var item = items[i]
+                if (seenFingerprints[item.fingerprint]) continue
+                seenFingerprints[item.fingerprint] = true
+                if (this._persist(orchGr, orchId, changeId, item)) summary.created++
+            }
+
+            // Converge: resolve open conflicts no longer detected.
+            summary.resolved = this._resolveStale(orchGr, orchId, seenFingerprints)
+
+            // Override handling.
+            var overridden = 0
+            if (orchGr.getValue('conflict_override') == 'true' || orchGr.getValue('conflict_override') == '1') {
+                overridden = this._applyOverride(orchGr, orchId)
+            }
+
+            var counts = this.recount(orchGr)
+            summary.total = counts.total
+            summary.blockers = counts.blockers
+
+            gs.info(
+                '[ECO] ' +
+                    number +
+                    ' CONFLICTS detected: total=' +
+                    summary.total +
+                    ' blockers=' +
+                    summary.blockers +
+                    ' created=' +
+                    summary.created +
+                    ' resolved=' +
+                    summary.resolved +
+                    ' overridden=' +
+                    overridden
+            )
+
+            this.audit.log(
+                orchGr,
+                'conflict',
+                'Conflict detection run: ' +
+                    summary.total +
+                    ' open, ' +
+                    summary.blockers +
+                    ' blocking (' +
+                    summary.created +
+                    ' new, ' +
+                    summary.resolved +
+                    ' resolved, ' +
+                    overridden +
+                    ' overridden)',
+                {
+                    source: 'engine',
+                    payload: {
+                        total: summary.total,
+                        blockers: summary.blockers,
+                        created: summary.created,
+                        resolved: summary.resolved,
+                        overridden: overridden,
+                        detected: items.length,
+                    },
+                }
+            )
+
+            if (summary.blockers > 0) {
+                this.audit.fireEventOnce(
+                    orchGr,
+                    this.C.EVT_CONFLICT_BLOCKED,
+                    'conflict:' + orchId + ':blocked:' + summary.blockers,
+                    '' + summary.blockers,
+                    '' + summary.total
+                )
+            }
+
+            return summary
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' EcoConflictDetector.detect failed: ' + e)
+            this.audit.log(orchGr, 'error', 'Conflict detection failed: ' + e, { source: 'engine' })
+            return summary
+        }
+    },
+
+    /** Insert or reuse the conflict row for one candidate. */
+    _persist: function (orchGr, orchId, changeId, item) {
+        try {
+            var existing = new GlideRecord(this.C.TBL_CONFLICT)
+            existing.addQuery('orchestration', orchId)
+            existing.addQuery('fingerprint', item.fingerprint)
+            existing.setLimit(1)
+            existing.query()
+            if (existing.next()) {
+                var changed = false
+                if ('' + existing.getValue('state') === 'resolved') {
+                    existing.setValue('state', 'open')
+                    changed = true
+                }
+                if ('' + existing.getValue('severity') !== item.severity) {
+                    existing.setValue('severity', item.severity)
+                    changed = true
+                }
+                if ('' + (existing.getValue('detail') || '') !== item.detail) {
+                    existing.setValue('detail', item.detail)
+                    changed = true
+                }
+                if (changed) existing.update()
+                return false
+            }
+
+            // Register the fingerprint in the idempotency ledger.
+            var key = 'conflict:' + orchId + ':' + item.fingerprint
+            var claim = this.audit.claim(orchId, key, 'conflict', this.C.TBL_CONFLICT, '')
+            if (!claim.claimed && claim.record) {
+                // Previously created and still referenced: nothing to do.
+                return false
+            }
+
+            var gr = new GlideRecord(this.C.TBL_CONFLICT)
+            gr.initialize()
+            gr.setValue('orchestration', orchId)
+            gr.setValue('change', changeId)
+            if (item.conflicting_change) gr.setValue('conflicting_change', item.conflicting_change)
+            if (item.ci) gr.setValue('ci', item.ci)
+            gr.setValue('conflict_type', item.conflict_type)
+            gr.setValue('severity', item.severity)
+            gr.setValue('state', 'open')
+            gr.setValue('detail', item.detail)
+            gr.setValue('fingerprint', item.fingerprint)
+            var sysId = gr.insert()
+            if (sysId) {
+                this.audit.bindClaim(key, this.C.TBL_CONFLICT, '' + sysId)
+                gs.info(
+                    '[ECO] ' +
+                        this._orchNumber(orchGr) +
+                        ' conflict CREATED ' +
+                        item.conflict_type +
+                        ' (' +
+                        item.severity +
+                        ') fingerprint=' +
+                        item.fingerprint
+                )
+                return true
+            }
+            return false
+        } catch (e) {
+            gs.error('[ECO] conflict persist failed for ' + item.fingerprint + ': ' + e)
+            return false
+        }
+    },
+
+    /** Resolve open conflicts whose fingerprint was not detected this run. */
+    _resolveStale: function (orchGr, orchId, seenFingerprints) {
+        var resolved = 0
+        try {
+            var gr = new GlideRecord(this.C.TBL_CONFLICT)
+            gr.addQuery('orchestration', orchId)
+            gr.addQuery('state', 'open')
+            gr.query()
+            while (gr.next()) {
+                var fp = '' + (gr.getValue('fingerprint') || '')
+                if (seenFingerprints[fp]) continue
+                gr.setValue('state', 'resolved')
+                gr.update()
+                resolved++
+                gs.info('[ECO] ' + this._orchNumber(orchGr) + ' conflict RESOLVED fingerprint=' + fp)
+            }
+        } catch (e) {
+            gs.error('[ECO] _resolveStale failed for orchestration ' + orchId + ': ' + e)
+        }
+        return resolved
+    },
+
+    /** Move open blockers to `overridden` and audit the decision. */
+    _applyOverride: function (orchGr, orchId) {
+        var moved = 0
+        try {
+            var reason = '' + (orchGr.getValue('conflict_override_reason') || '')
+            var gr = new GlideRecord(this.C.TBL_CONFLICT)
+            gr.addQuery('orchestration', orchId)
+            gr.addQuery('state', 'open')
+            gr.addQuery('severity', 'blocker')
+            gr.query()
+            while (gr.next()) {
+                gr.setValue('state', 'overridden')
+                gr.setValue('overridden_by', gs.getUserID())
+                gr.setValue('override_reason', reason)
+                gr.update()
+                moved++
+            }
+            if (moved > 0) {
+                gs.info(
+                    '[ECO] ' + this._orchNumber(orchGr) + ' conflict OVERRIDE applied to ' + moved + ' blocker(s)'
+                )
+                this.audit.log(orchGr, 'decision', 'Conflict override applied to ' + moved + ' blocker(s)', {
+                    source: 'engine',
+                    payload: { overridden: moved, reason: reason },
+                })
+            }
+        } catch (e) {
+            gs.error('[ECO] _applyOverride failed for orchestration ' + orchId + ': ' + e)
+        }
+        return moved
+    },
+
+    /* ------------------------------------------------------------------ *
+     * recount()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Recompute orch.conflict_count / orch.blocker_count from the conflict
+     * table.
+     * @return {{total:number, blockers:number}}
+     */
+    recount: function (orchGr) {
+        var out = { total: 0, blockers: 0 }
+        try {
+            if (!orchGr) return out
+            var orchId = '' + orchGr.getUniqueValue()
+            var gr = new GlideRecord(this.C.TBL_CONFLICT)
+            gr.addQuery('orchestration', orchId)
+            gr.addQuery('state', 'NOT IN', 'resolved')
+            gr.query()
+            while (gr.next()) {
+                out.total++
+                if ('' + gr.getValue('severity') === 'blocker' && '' + gr.getValue('state') === 'open') {
+                    out.blockers++
+                }
+            }
+            orchGr.setValue('conflict_count', out.total)
+            orchGr.setValue('blocker_count', out.blockers)
+            orchGr.update()
+        } catch (e) {
+            gs.error('[ECO] EcoConflictDetector.recount failed: ' + e)
+        }
+        return out
+    },
+
+    /* ------------------------------------------------------------------ *
+     * preview() — read-only, used by EcoAjax
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Read-only conflict preview for a change. Creates NO conflict rows.
+     *
+     * @param {GlideRecord|string} changeGr
+     * @return {{total:number, blockers:number, items:object[]}}
+     */
+    preview: function (changeGr) {
+        var out = { total: 0, blockers: 0, items: [] }
+        try {
+            var gr = changeGr
+            if (!gr || typeof gr === 'string') {
+                var loaded = new GlideRecord(this.C.TBL_CHANGE)
+                if (!gr || !loaded.get('' + gr)) return out
+                gr = loaded
+            }
+            var pathObj = this.config.getPathForChange(gr)
+            var changeType = this.C.mapChangeType(gr.getValue('type'))
+            var items = this._scan(gr, pathObj, changeType)
+            var seen = {}
+            for (var i = 0; i < items.length; i++) {
+                if (seen[items[i].fingerprint]) continue
+                seen[items[i].fingerprint] = true
+                out.items.push({
+                    type: items[i].conflict_type,
+                    severity: items[i].severity,
+                    detail: items[i].detail,
+                })
+                out.total++
+                if (items[i].severity === 'blocker') out.blockers++
+            }
+            gs.info(
+                '[ECO] Conflict PREVIEW for change ' +
+                    gr.getUniqueValue() +
+                    ': total=' +
+                    out.total +
+                    ' blockers=' +
+                    out.blockers +
+                    ' (no rows written)'
+            )
+        } catch (e) {
+            gs.error('[ECO] EcoConflictDetector.preview failed: ' + e)
+        }
+        return out
+    },
+
+    type: 'EcoConflictDetector',
+}
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:57</sys_created_on>
+        <sys_id>c8d751e33f284c108c22d528b8967639</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>EcoConflictDetector</sys_name>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_include_c8d751e33f284c108c22d528b8967639</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:57</sys_updated_on>
+    </sys_script_include>
+</record_update>

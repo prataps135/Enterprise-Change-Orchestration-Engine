@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_ui_section caption="Implementation Task Template" section_id="bf169c0c64ce40a8b4a99ecff9d8e525" sys_domain="global" table="x_2338160_enterp_0_task_tpl" version="3" view="">
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.begin_split</element>
+            <position>0</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>d70d53b2e4fd4b1fb00ad5baab43a512</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type>.begin_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>name</element>
+            <position>1</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>0345096f39244b81a87aa6c94e3e3fb5</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>path</element>
+            <position>2</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>9480936b57e64d3b822c1ef4dcc21dc2</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>task_key</element>
+            <position>3</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>38b730eb524b4f06a77a794c128a9ea2</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>phase</element>
+            <position>4</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>054e366a62244a98adfa45bd8b55c0b8</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>depends_on</element>
+            <position>5</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>aae2a2f1cc4a4cc19b4b90269aff12fd</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>assignment_group</element>
+            <position>6</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>979ecb10491e4b9794311bbaec47ca7e</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>automated</element>
+            <position>7</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>6fd31e4a646143118a27805454301c56</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>critical</element>
+            <position>8</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>d7f6227d37cf47528a0f7e1e1fb6dfe9</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.split</element>
+            <position>9</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>716c5e621bc64fe6b7cb07de1d9d7429</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type>.split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>expected_duration_minutes</element>
+            <position>10</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>26323979141143c2bc2338198731a174</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>retry_limit</element>
+            <position>11</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>87a222af1b8644f996cab369ab0d8e25</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>timeout_minutes</element>
+            <position>12</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>1b4ebb89234c4ec9b037e151932f0d09</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>is_rollback</element>
+            <position>13</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>20b5947bd5994e59bd1cd94766b3bd97</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>rollback_for</element>
+            <position>14</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>a390423a958f4450ab679985cbcccf1a</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>active</element>
+            <position>15</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>56363f022d6344f2af2624323389d3c8</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>order</element>
+            <position>16</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>b419ab6c393441689f1493a3a5d23347</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.end_split</element>
+            <position>17</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>7c04e289f86644edaae11399696112cd</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type>.end_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>short_description</element>
+            <position>18</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>7d82bccd0add404aaecf78133ae5816f</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>condition</element>
+            <position>19</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>5aff5f8cc07d4ca58ec0be2cfc0fd103</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>execution_script</element>
+            <position>20</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>284d28ef6a1e4e7aa88875193882e111</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>rollback_script</element>
+            <position>21</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:02</sys_created_on>
+            <sys_id>46e4df85fd894793b8d8a14c6ef600ef</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Implementation Task Template" display_value="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" sys_domain="global" view="Default view">bf169c0c64ce40a8b4a99ecff9d8e525</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:02</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_section action="INSERT_OR_UPDATE">
+            <caption>Implementation Task Template</caption>
+            <header>false</header>
+            <name>x_2338160_enterp_0_task_tpl</name>
+            <roles/>
+            <sys_class_name>sys_ui_section</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 07:56:07</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>bf169c0c64ce40a8b4a99ecff9d8e525</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>x_2338160_enterp_0_task_tpl</sys_name>
+            <sys_overrides/>
+            <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+            <sys_update_name>sys_ui_section_bf169c0c64ce40a8b4a99ecff9d8e525</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 07:56:07</sys_updated_on>
+            <sys_user/>
+            <title>false</title>
+            <view display_value="Default view" name="NULL">Default view</view>
+            <view_name/>
+        </sys_ui_section>
+    </sys_ui_section>
+</record_update>

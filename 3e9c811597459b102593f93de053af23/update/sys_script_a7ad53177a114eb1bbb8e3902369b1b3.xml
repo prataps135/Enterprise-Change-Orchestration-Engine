@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_script">
+    <sys_script action="INSERT_OR_UPDATE">
+        <abort_action>false</abort_action>
+        <access>package_private</access>
+        <action_delete>false</action_delete>
+        <action_insert>false</action_insert>
+        <action_query>false</action_query>
+        <action_update>true</action_update>
+        <active>true</active>
+        <add_message>false</add_message>
+        <advanced>true</advanced>
+        <change_fields>false</change_fields>
+        <client_callable>false</client_callable>
+        <collection>x_2338160_enterp_0_approval</collection>
+        <condition/>
+        <description>When an approval reaches approved/rejected with decided_on still empty — i.e. it was changed directly on the record rather than through EcoApprovalCoordinator.decide() — backfills decided_on/decided_by, writes a decision audit row and calls EcoEngine.advance(). Guarded by EcoAudit.claim on decide:&lt;approvalId&gt;:&lt;state&gt; so repeatedly saving the same approval cannot advance the orchestration twice.</description>
+        <execute_function>false</execute_function>
+        <filter_condition table="x_2338160_enterp_0_approval">stateCHANGES<item endquery="false" field="" goto="false" newquery="false" operator="=" or="false" value=""/>
+        </filter_condition>
+        <is_rest>false</is_rest>
+        <message/>
+        <name>ECO Approval Decision</name>
+        <order>100</order>
+        <priority>100</priority>
+        <rest_method/>
+        <rest_method_text/>
+        <rest_service/>
+        <rest_service_text/>
+        <rest_variables/>
+        <role_conditions/>
+        <script><![CDATA[/**
+ * ECO Approval Decision — after update on x_2338160_enterp_0_approval.
+ *
+ * Filter: stateCHANGES.
+ *
+ * Covers the "decided directly on the record" path. When a decision comes
+ * through EcoApprovalCoordinator.decide() the coordinator has already
+ * stamped decided_on and already advanced the engine, so this rule detects
+ * that case by `decided_on` being populated and does nothing.
+ *
+ * Idempotency: a ledger claim on `decide:<approvalId>:<state>` means
+ * repeatedly saving the same approval record can never advance the
+ * orchestration twice.
+ */
+;(function executeRule(current, previous) {
+    try {
+        var state = '' + (current.getValue('state') || '')
+        if (state !== 'approved' && state !== 'rejected') return
+
+        /* Already stamped => it came through decide(), which also advanced. */
+        if ('' + (current.getValue('decided_on') || '')) return
+
+        var approvalId = '' + current.getUniqueValue()
+        var orchId = '' + (current.getValue('orchestration') || '')
+        if (!orchId) {
+            gs.error('[ECO] ECO Approval Decision: approval ' + approvalId + ' has no orchestration')
+            return
+        }
+
+        var audit = new x_2338160_enterp_0.EcoAudit()
+
+        var claim = audit.claim(
+            orchId,
+            'decide:' + approvalId + ':' + state,
+            'event',
+            'x_2338160_enterp_0_approval',
+            approvalId
+        )
+        if (!claim || !claim.claimed) {
+            gs.info(
+                '[ECO] ECO Approval Decision: decision ' +
+                    state +
+                    ' on approval ' +
+                    approvalId +
+                    ' already processed (ledger claim held) — not advancing again'
+            )
+            return
+        }
+
+        /* Backfill the decision stamps on a separate GlideRecord. The
+         * re-entrant run of this rule exits immediately because decided_on
+         * is then populated. */
+        var actor = gs.getUserID()
+        var gr = new GlideRecord('x_2338160_enterp_0_approval')
+        if (gr.get(approvalId)) {
+            gr.setValue('decided_on', new GlideDateTime().getValue())
+            gr.setValue('decided_by', actor)
+            gr.update()
+        }
+
+        audit.log(orchId, 'decision', 'Approval ' + state + ' directly on the approval record', {
+            source: 'approval_record',
+            actor: actor,
+            relatedTable: 'x_2338160_enterp_0_approval',
+            relatedRecord: approvalId,
+            payload: {
+                decision: state,
+                approval_type: '' + (current.getValue('approval_type') || ''),
+                parallel_group: '' + (current.getValue('parallel_group') || ''),
+                comments: '' + (current.getValue('comments') || ''),
+            },
+        })
+
+        var advanced = new x_2338160_enterp_0.EcoEngine().advance(orchId, 'approval_record')
+
+        gs.info(
+            '[ECO] ECO Approval Decision: approval ' +
+                approvalId +
+                ' ' +
+                state +
+                ' -> engine advance returned ' +
+                advanced
+        )
+    } catch (e) {
+        gs.error('[ECO] ECO Approval Decision failed: ' + e)
+    }
+})(current, previous)
+]]></script>
+        <sys_class_name>sys_script</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:54</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>a7ad53177a114eb1bbb8e3902369b1b3</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>ECO Approval Decision</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_a7ad53177a114eb1bbb8e3902369b1b3</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:54</sys_updated_on>
+        <template/>
+        <when>after</when>
+    </sys_script>
+    <sys_translated_text action="delete_multiple" query="documentkey=a7ad53177a114eb1bbb8e3902369b1b3"/>
+</record_update>

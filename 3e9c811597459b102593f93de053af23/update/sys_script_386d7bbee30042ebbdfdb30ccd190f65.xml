@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_script">
+    <sys_script action="INSERT_OR_UPDATE">
+        <abort_action>false</abort_action>
+        <access>package_private</access>
+        <action_delete>false</action_delete>
+        <action_insert>false</action_insert>
+        <action_query>false</action_query>
+        <action_update>true</action_update>
+        <active>true</active>
+        <add_message>false</add_message>
+        <advanced>true</advanced>
+        <change_fields>false</change_fields>
+        <client_callable>false</client_callable>
+        <collection>x_2338160_enterp_0_impl_task</collection>
+        <condition/>
+        <description>Routes a task reaching complete into EcoTaskOrchestrator.completeTask(task, true, result) and a task reaching failed into onTaskFailure(task, error_message), then calls EcoEngine.run(orchId, "task_result") so the orchestration moves on. Idempotent via EcoAudit.claim on taskres:&lt;taskId&gt;:&lt;state&gt;:&lt;attempt_count&gt;.</description>
+        <execute_function>false</execute_function>
+        <filter_condition table="x_2338160_enterp_0_impl_task">stateCHANGES<item endquery="false" field="" goto="false" newquery="false" operator="=" or="false" value=""/>
+        </filter_condition>
+        <is_rest>false</is_rest>
+        <message/>
+        <name>ECO Task Result</name>
+        <order>200</order>
+        <priority>100</priority>
+        <rest_method/>
+        <rest_method_text/>
+        <rest_service/>
+        <rest_service_text/>
+        <rest_variables/>
+        <role_conditions/>
+        <script><![CDATA[/**
+ * ECO Task Result — after update on x_2338160_enterp_0_impl_task.
+ *
+ * Filter: stateCHANGES.
+ *
+ * This is how a HUMAN closing an implementation task drives the engine:
+ * setting the task to complete/failed on the form routes into exactly the
+ * same orchestrator entry points the automated executor uses, then re-runs
+ * the orchestration so the next dependency level starts.
+ *
+ * Idempotency: ledger key `taskres:<taskId>:<state>:<attempt_count>`.
+ * The attempt_count is part of the key so a retried attempt is allowed to
+ * report its own result, while re-saving the same attempt is not.
+ */
+;(function executeRule(current, previous) {
+    try {
+        var state = '' + (current.getValue('state') || '')
+        if (state !== 'complete' && state !== 'failed') return
+
+        var taskId = '' + current.getUniqueValue()
+        var taskKey = '' + (current.getValue('task_key') || taskId)
+        var attempt = '' + (current.getValue('attempt_count') || '0')
+        var orchId = '' + (current.getValue('orchestration') || '')
+
+        if (!orchId) {
+            gs.error('[ECO] ECO Task Result: task ' + taskKey + ' has no orchestration')
+            return
+        }
+
+        var claim = new x_2338160_enterp_0.EcoAudit().claim(
+            orchId,
+            'taskres:' + taskId + ':' + state + ':' + attempt,
+            'event',
+            'x_2338160_enterp_0_impl_task',
+            taskId
+        )
+        if (!claim || !claim.claimed) {
+            gs.info(
+                '[ECO] ECO Task Result: ' +
+                    taskKey +
+                    ' ' +
+                    state +
+                    ' attempt ' +
+                    attempt +
+                    ' already processed (ledger claim held)'
+            )
+            return
+        }
+
+        var taskGr = new GlideRecord('x_2338160_enterp_0_impl_task')
+        if (!taskGr.get(taskId)) return
+
+        var tasks = new x_2338160_enterp_0.EcoTaskOrchestrator()
+
+        if (state === 'complete') {
+            var result = '' + (current.getValue('result') || 'Completed on the implementation task record.')
+            tasks.completeTask(taskGr, true, result)
+        } else {
+            var error = '' + (current.getValue('error_message') || 'Failed on the implementation task record.')
+            tasks.onTaskFailure(taskGr, error)
+        }
+
+        var run = new x_2338160_enterp_0.EcoEngine().run(orchId, 'task_result')
+
+        gs.info(
+            '[ECO] ECO Task Result: ' +
+                taskKey +
+                ' -> ' +
+                state +
+                ' (attempt ' +
+                attempt +
+                '); engine run iterations=' +
+                run.iterations +
+                ' state=' +
+                run.state
+        )
+    } catch (e) {
+        gs.error('[ECO] ECO Task Result failed: ' + e)
+    }
+})(current, previous)
+]]></script>
+        <sys_class_name>sys_script</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:54</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>386d7bbee30042ebbdfdb30ccd190f65</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>ECO Task Result</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_386d7bbee30042ebbdfdb30ccd190f65</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:54</sys_updated_on>
+        <template/>
+        <when>after</when>
+    </sys_script>
+    <sys_translated_text action="delete_multiple" query="documentkey=386d7bbee30042ebbdfdb30ccd190f65"/>
+</record_update>

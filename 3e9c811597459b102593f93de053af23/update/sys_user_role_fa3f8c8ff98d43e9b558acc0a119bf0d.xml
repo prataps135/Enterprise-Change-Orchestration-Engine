@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_user_role">
+    <sys_user_role action="INSERT_OR_UPDATE">
+        <assignable_by/>
+        <can_delegate>true</can_delegate>
+        <description>Change Orchestration Approver — acts on orchestration approval records.</description>
+        <elevated_privilege>false</elevated_privilege>
+        <federated_id>yoEgxoMn+4MXqMxeCFmQvZx7NUrcp+XqmVm6pIkC9HM=</federated_id>
+        <grantable>true</grantable>
+        <includes_roles/>
+        <name>x_2338160_enterp_0.eco_approver</name>
+        <scoped_admin>false</scoped_admin>
+        <suffix>eco_approver</suffix>
+        <sys_class_name>sys_user_role</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:09</sys_created_on>
+        <sys_id>fa3f8c8ff98d43e9b558acc0a119bf0d</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>x_2338160_enterp_0.eco_approver</sys_name>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_user_role_fa3f8c8ff98d43e9b558acc0a119bf0d</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:09</sys_updated_on>
+    </sys_user_role>
+</record_update>

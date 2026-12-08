@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="8a409a81ab3e4c99b5ac5e43280c3533" label="Implementation Task Template" name="x_2338160_enterp_0_task_tpl" type="collection">
+        <element default="30" label="Expected Duration (minutes)" name="expected_duration_minutes" type="integer"/>
+        <element hint="Encoded query against change_request." label="Condition" max_length="1000" name="condition" type="string"/>
+        <element default="true" hint="Failure of a critical task fails the whole change." label="Critical" name="critical" type="boolean"/>
+        <element default="implementation" label="Phase" name="phase" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Pre-implementation" sequence="1" value="pre_implementation"/>
+                <element inactive_on_update="false" label="Post-implementation" sequence="4" value="post_implementation"/>
+                <element inactive_on_update="false" label="Implementation" sequence="2" value="implementation"/>
+                <element inactive_on_update="false" label="Validation" sequence="3" value="validation"/>
+            </choice>
+        </element>
+        <element label="Execution Script" max_length="8000" name="execution_script" type="script"/>
+        <element label="Automated" name="automated" type="boolean"/>
+        <element default="60" label="Timeout (minutes)" name="timeout_minutes" type="integer"/>
+        <element hint="Comma separated task_key values." label="Depends On" max_length="255" name="depends_on" type="string"/>
+        <element hint="Unique key of the task within the path." label="Task Key" mandatory="true" max_length="40" name="task_key" type="string"/>
+        <element hint="task_key this template rolls back." label="Rollback For" max_length="40" name="rollback_for" type="string"/>
+        <element label="Rollback Script" max_length="8000" name="rollback_script" type="script"/>
+        <element default="true" label="Active" name="active" type="boolean"/>
+        <element hint="This template produces a rollback task." label="Is Rollback" name="is_rollback" type="boolean"/>
+        <element label="Change Path" mandatory="true" name="path" reference="x_2338160_enterp_0_path_cfg" type="reference"/>
+        <element display="true" label="Name" mandatory="true" max_length="100" name="name" type="string"/>
+        <element default="1" label="Retry Limit" name="retry_limit" type="integer"/>
+        <element label="Assignment Group" name="assignment_group" reference="sys_user_group" type="reference"/>
+        <element label="Short Description" max_length="255" name="short_description" type="string"/>
+        <element default="100" label="Order" name="order" type="integer"/>
+        <index name="index">
+            <element name="assignment_group"/>
+        </index>
+        <index name="index2">
+            <element name="path"/>
+        </index>
+    </element>
+</database>

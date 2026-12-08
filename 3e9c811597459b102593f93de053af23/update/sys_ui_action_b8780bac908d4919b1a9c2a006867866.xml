@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_ui_action">
+    <sys_ui_action action="INSERT_OR_UPDATE">
+        <action_name>eco_approval_reject</action_name>
+        <active>true</active>
+        <client>false</client>
+        <client_script_v2/>
+        <comments/>
+        <condition>current.state == 'requested'</condition>
+        <form_action>true</form_action>
+        <form_button>true</form_button>
+        <form_button_icon/>
+        <form_button_v2>false</form_button_v2>
+        <form_context_menu>false</form_context_menu>
+        <form_link>false</form_link>
+        <form_menu_button_v2>false</form_menu_button_v2>
+        <form_style>destructive</form_style>
+        <format_for_configurable_workspace>false</format_for_configurable_workspace>
+        <hint>Reject this approval. Comments are required.</hint>
+        <isolate_script>false</isolate_script>
+        <list_action>false</list_action>
+        <list_banner_button>false</list_banner_button>
+        <list_button>false</list_button>
+        <list_button_icon/>
+        <list_choice>false</list_choice>
+        <list_context_menu>false</list_context_menu>
+        <list_link>false</list_link>
+        <list_save_with_form_button>false</list_save_with_form_button>
+        <list_style/>
+        <messages/>
+        <name>Reject</name>
+        <onclick/>
+        <order>200</order>
+        <script><![CDATA[/* Reject — role x_2338160_enterp_0.eco_approver. Rejections carry a reason. */
+;(function () {
+    try {
+        var approvalId = '' + current.getUniqueValue()
+        var comments = ('' + (current.getValue('comments') || '')).replace(/^\s+|\s+$/g, '')
+
+        if (!comments) {
+            gs.addErrorMessage(
+                'ECO: a rejection must carry a reason. Enter your Comments, save, then use Reject again.'
+            )
+            action.setRedirectURL(current)
+            return
+        }
+
+        var gr = new GlideRecord('x_2338160_enterp_0_approval')
+        if (!gr.get(approvalId)) {
+            gs.addErrorMessage('ECO: that approval record could not be read.')
+            action.setRedirectURL(current)
+            return
+        }
+
+        var ok = new x_2338160_enterp_0.EcoApprovalCoordinator().decide(gr, 'rejected', comments, gs.getUserID())
+
+        if (ok) {
+            gs.addInfoMessage(
+                'Rejected. A rejection on a mandatory approval rejects the whole orchestration and withdraws the remaining approvals in this group.'
+            )
+        } else {
+            gs.addErrorMessage(
+                'ECO: the rejection was not recorded. It may no longer be in the requested state, or you may not be an entitled approver.'
+            )
+        }
+        gs.info('[ECO] Reject UI action on approval ' + approvalId + ' by ' + gs.getUserName() + ' -> ' + ok)
+    } catch (e) {
+        gs.addErrorMessage('ECO: could not record the rejection — ' + e)
+        gs.error('[ECO] Reject UI action failed: ' + e)
+    }
+    action.setRedirectURL(current)
+})()
+]]></script>
+        <show_form_icon_only>false</show_form_icon_only>
+        <show_insert>false</show_insert>
+        <show_list_icon_only>false</show_list_icon_only>
+        <show_multiple_update>false</show_multiple_update>
+        <show_query>false</show_query>
+        <show_update>true</show_update>
+        <sys_class_name>sys_ui_action</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:02</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>b8780bac908d4919b1a9c2a006867866</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Reject</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_ui_action_b8780bac908d4919b1a9c2a006867866</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:02</sys_updated_on>
+        <table>x_2338160_enterp_0_approval</table>
+        <ui11_compatible>false</ui11_compatible>
+        <ui16_compatible>false</ui16_compatible>
+    </sys_ui_action>
+</record_update>

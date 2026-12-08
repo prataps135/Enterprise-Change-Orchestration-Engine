@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_ui_action">
+    <sys_ui_action action="INSERT_OR_UPDATE">
+        <action_name>eco_orch_mark_recovered</action_name>
+        <active>true</active>
+        <client>false</client>
+        <client_script_v2/>
+        <comments/>
+        <condition>current.state == 'recovery_pending'</condition>
+        <form_action>true</form_action>
+        <form_button>true</form_button>
+        <form_button_icon/>
+        <form_button_v2>false</form_button_v2>
+        <form_context_menu>false</form_context_menu>
+        <form_link>false</form_link>
+        <form_menu_button_v2>false</form_menu_button_v2>
+        <form_style>primary</form_style>
+        <format_for_configurable_workspace>false</format_for_configurable_workspace>
+        <hint>Confirm the environment was recovered by hand and close the orchestration out.</hint>
+        <isolate_script>false</isolate_script>
+        <list_action>false</list_action>
+        <list_banner_button>false</list_banner_button>
+        <list_button>false</list_button>
+        <list_button_icon/>
+        <list_choice>false</list_choice>
+        <list_context_menu>false</list_context_menu>
+        <list_link>false</list_link>
+        <list_save_with_form_button>false</list_save_with_form_button>
+        <list_style/>
+        <messages/>
+        <name>Mark Recovered</name>
+        <onclick/>
+        <order>400</order>
+        <script><![CDATA[/* Mark Recovered — role x_2338160_enterp_0.eco_operator */
+;(function () {
+    try {
+        var orchId = '' + current.getUniqueValue()
+        var number = '' + (current.getValue('number') || orchId)
+
+        var notes = ('' + (current.getValue('work_notes') || '')).replace(/^\s+|\s+$/g, '')
+        if (!notes) notes = 'Marked manually recovered from the orchestration form.'
+
+        var ok = new x_2338160_enterp_0.EcoRollbackManager().markManuallyRecovered(orchId, notes, gs.getUserID())
+
+        if (ok) {
+            gs.addInfoMessage(
+                number + ' marked manually recovered. The orchestration has left recovery_pending.'
+            )
+        } else {
+            gs.addErrorMessage(
+                'ECO: ' + number + ' could not be marked recovered. It must be in recovery_pending.'
+            )
+        }
+        gs.info('[ECO] ' + number + ' Mark Recovered by ' + gs.getUserName() + ' -> ' + ok)
+    } catch (e) {
+        gs.addErrorMessage('ECO: could not mark the orchestration recovered — ' + e)
+        gs.error('[ECO] Mark Recovered UI action failed: ' + e)
+    }
+    action.setRedirectURL(current)
+})()
+]]></script>
+        <show_form_icon_only>false</show_form_icon_only>
+        <show_insert>false</show_insert>
+        <show_list_icon_only>false</show_list_icon_only>
+        <show_multiple_update>false</show_multiple_update>
+        <show_query>false</show_query>
+        <show_update>true</show_update>
+        <sys_class_name>sys_ui_action</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:02</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>eb6e0d50601d42d98948c1882da04ebd</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Mark Recovered</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_ui_action_eb6e0d50601d42d98948c1882da04ebd</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:02</sys_updated_on>
+        <table>x_2338160_enterp_0_orch</table>
+        <ui11_compatible>false</ui11_compatible>
+        <ui16_compatible>false</ui16_compatible>
+    </sys_ui_action>
+</record_update>

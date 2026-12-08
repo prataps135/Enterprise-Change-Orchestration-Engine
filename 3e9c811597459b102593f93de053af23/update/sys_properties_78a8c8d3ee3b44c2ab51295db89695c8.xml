@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_properties">
+    <sys_properties action="INSERT_OR_UPDATE">
+        <choices/>
+        <description>When true, non-emergency changes raise a blocking change_freeze conflict, so the Normal path parks in conflict_review. Read by EcoConflictDetector. Set back to false (or use Override Conflicts) to release.</description>
+        <ignore_cache>false</ignore_cache>
+        <is_private>false</is_private>
+        <name>x_2338160_enterp_0.change_freeze.active</name>
+        <read_roles/>
+        <suffix>change_freeze.active</suffix>
+        <sys_class_name>sys_properties</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:53</sys_created_on>
+        <sys_id>78a8c8d3ee3b44c2ab51295db89695c8</sys_id>
+        <sys_mod_count>8</sys_mod_count>
+        <sys_name>x_2338160_enterp_0.change_freeze.active</sys_name>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_properties_78a8c8d3ee3b44c2ab51295db89695c8</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 09:30:26</sys_updated_on>
+        <type>boolean</type>
+        <value>false</value>
+        <write_roles/>
+    </sys_properties>
+    <sys_translated_text action="delete_multiple" query="documentkey=78a8c8d3ee3b44c2ab51295db89695c8"/>
+</record_update>
