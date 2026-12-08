@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>public</access>
+        <active>true</active>
+        <api_name>x_2338160_enterp_0.EcoWatchdog</api_name>
+        <caller_access>1</caller_access>
+        <client_callable>false</client_callable>
+        <description>ECO watchdog body for the scheduled job: state/approval/task timeouts, stale lock reclamation, deadlock recovery and engine runs for every active orchestration.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>EcoWatchdog</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[/**
+ * EcoWatchdog — the body of the scheduled job that keeps orchestrations
+ * moving: state timeouts, approval timeouts, task timeouts, stale lock
+ * reclamation, deadlock recovery and a normal engine run.
+ *
+ * Every orchestration is processed inside its own try/catch so one bad
+ * record can never kill the run.
+ */
+var EcoWatchdog = Class.create()
+
+EcoWatchdog.prototype = {
+    initialize: function () {
+        this.C = new x_2338160_enterp_0.EcoConstants()
+        this.audit = new x_2338160_enterp_0.EcoAudit()
+        this.engine = new x_2338160_enterp_0.EcoEngine()
+        this.sm = new x_2338160_enterp_0.EcoStateMachine()
+        this.approvals = new x_2338160_enterp_0.EcoApprovalCoordinator()
+        this.tasks = new x_2338160_enterp_0.EcoTaskOrchestrator()
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Helpers
+     * ------------------------------------------------------------------ */
+
+    _orchNumber: function (orchGr) {
+        try {
+            return '' + (orchGr.getValue('number') || orchGr.getUniqueValue())
+        } catch (e) {
+            return 'ECO(unknown)'
+        }
+    },
+
+    _epoch: function (value) {
+        var gdt = value ? new GlideDateTime('' + value) : new GlideDateTime()
+        return gdt.getNumericValue() * 1
+    },
+
+    _grBool: function (gr, field) {
+        var v = '' + (gr.getValue(field) || '')
+        return v === 'true' || v === '1'
+    },
+
+    /** Proactively release a lock that is older than the stale window. */
+    _reclaimStaleLock: function (orchGr) {
+        try {
+            if (!this._grBool(orchGr, 'locked')) return false
+            var lockTime = '' + (orchGr.getValue('lock_time') || '')
+            var staleAfter = this.C.LOCK_STALE_MINUTES * 60000
+            var ageMs = lockTime ? this._epoch(null) - this._epoch(lockTime) : staleAfter + 1
+            if (ageMs < staleAfter) return false
+
+            var token = '' + (orchGr.getValue('lock_token') || '')
+            orchGr.setValue('locked', false)
+            orchGr.setValue('lock_token', '')
+            orchGr.setValue('lock_time', '')
+            orchGr.update()
+
+            gs.info(
+                '[ECO] ' +
+                    this._orchNumber(orchGr) +
+                    ' lock STALE-RECLAIMED by the watchdog (held ' +
+                    Math.round(ageMs / 60000) +
+                    ' min, token ' +
+                    token +
+                    ')'
+            )
+            this.audit.log(orchGr, 'lock', 'Watchdog reclaimed a stale lock', {
+                source: 'watchdog',
+                payload: { previous_token: token, age_minutes: Math.round(ageMs / 60000) },
+            })
+            return true
+        } catch (e) {
+            gs.error('[ECO] watchdog stale lock reclamation failed: ' + e)
+            return false
+        }
+    },
+
+    /** Count tasks of an orchestration in a given state list. */
+    _countTasksInState: function (orchId, stateList, isRollback) {
+        var n = 0
+        try {
+            var gr = new GlideRecord(this.C.TBL_TASK)
+            gr.addQuery('orchestration', '' + orchId)
+            gr.addQuery('is_rollback', isRollback ? true : false)
+            gr.addQuery('state', 'IN', stateList)
+            gr.query()
+            while (gr.next()) n++
+        } catch (e) {
+            gs.error('[ECO] watchdog _countTasksInState failed: ' + e)
+        }
+        return n
+    },
+
+    /**
+     * An orchestration implementing with work left but nothing running and
+     * nothing ready is deadlocked.
+     */
+    _isDeadlocked: function (orchGr) {
+        try {
+            var state = '' + (orchGr.getValue('state') || '')
+            if (state !== 'implementing') return false
+            var orchId = '' + orchGr.getUniqueValue()
+            var running = this._countTasksInState(orchId, 'running', false)
+            if (running > 0) return false
+            var ready = this._countTasksInState(orchId, 'ready', false)
+            if (ready > 0) return false
+            var remaining = this._countTasksInState(orchId, 'pending,blocked', false)
+            return remaining > 0
+        } catch (e) {
+            gs.error('[ECO] watchdog deadlock check failed: ' + e)
+            return false
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * run()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Process every active orchestration.
+     *
+     * @return {{scanned:number, advanced:number, timedOut:number,
+     *           retried:number, errors:number}}
+     */
+    run: function () {
+        var summary = { scanned: 0, advanced: 0, timedOut: 0, retried: 0, errors: 0 }
+        var ids = []
+        try {
+            var gr = new GlideRecord(this.C.TBL_ORCH)
+            gr.addQuery('active', true)
+            gr.orderBy('sys_created_on')
+            gr.setLimit(this.C.WATCHDOG_BATCH_SIZE)
+            gr.query()
+            while (gr.next()) ids.push('' + gr.getUniqueValue())
+        } catch (e) {
+            gs.error('[ECO Watchdog] could not query active orchestrations: ' + e)
+            summary.errors++
+            gs.info(
+                '[ECO Watchdog] run complete: scanned=' +
+                    summary.scanned +
+                    ' advanced=' +
+                    summary.advanced +
+                    ' timedOut=' +
+                    summary.timedOut +
+                    ' retried=' +
+                    summary.retried +
+                    ' errors=' +
+                    summary.errors
+            )
+            return summary
+        }
+
+        for (var i = 0; i < ids.length; i++) {
+            summary.scanned++
+            var number = 'ECO(' + ids[i] + ')'
+            try {
+                var orch = new GlideRecord(this.C.TBL_ORCH)
+                if (!orch.get(ids[i])) continue
+                number = this._orchNumber(orch)
+                var stateBefore = '' + (orch.getValue('state') || '')
+                var retryBefore = parseInt(orch.getValue('retry_count'), 10) || 0
+                var touched = []
+
+                // 1. Stale lock reclamation.
+                if (this._reclaimStaleLock(orch)) touched.push('stale_lock_reclaimed')
+
+                // 2. State timeout (may retry, re-route or fail).
+                if (this.sm.checkTimeout(orch)) {
+                    summary.timedOut++
+                    touched.push('state_timeout')
+                }
+
+                // 3. Approval timeouts.
+                var approvalActions = this.approvals.processTimeouts(orch)
+                if (approvalActions > 0) {
+                    summary.timedOut += approvalActions
+                    touched.push('approval_timeouts=' + approvalActions)
+                }
+
+                // 4. Task timeouts.
+                var taskTimeouts = this.tasks.processTimeouts(orch)
+                if (taskTimeouts > 0) {
+                    summary.timedOut += taskTimeouts
+                    touched.push('task_timeouts=' + taskTimeouts)
+                }
+
+                // 5. Deadlock detection.
+                var reloaded = new GlideRecord(this.C.TBL_ORCH)
+                if (reloaded.get(ids[i])) {
+                    if (this._isDeadlocked(reloaded)) {
+                        gs.info('[ECO Watchdog] ' + number + ' appears DEADLOCKED in implementing; resuming partial run')
+                        this.tasks.resumePartial(reloaded)
+                        touched.push('deadlock_resumed')
+                    }
+                }
+
+                // 6. Normal engine run.
+                var runResult = this.engine.run(ids[i], 'watchdog')
+                if (runResult.iterations > 0) {
+                    summary.advanced++
+                    touched.push('advanced=' + runResult.iterations)
+                }
+
+                // Retry counting.
+                var after = new GlideRecord(this.C.TBL_ORCH)
+                var stateAfter = stateBefore
+                if (after.get(ids[i])) {
+                    stateAfter = '' + (after.getValue('state') || '')
+                    var retryAfter = parseInt(after.getValue('retry_count'), 10) || 0
+                    if (retryAfter > retryBefore) {
+                        summary.retried += retryAfter - retryBefore
+                        touched.push('retried')
+                    }
+                }
+
+                this.audit.log(
+                    ids[i],
+                    'decision',
+                    'Watchdog pass: ' + (touched.length > 0 ? touched.join(', ') : 'no action required'),
+                    {
+                        fromState: stateBefore,
+                        toState: stateAfter,
+                        source: 'watchdog',
+                        payload: { actions: touched, state_before: stateBefore, state_after: stateAfter },
+                    }
+                )
+            } catch (e) {
+                summary.errors++
+                gs.error('[ECO Watchdog] ' + number + ' failed and was skipped: ' + e)
+                try {
+                    this.audit.log(ids[i], 'error', 'Watchdog pass failed: ' + e, { source: 'watchdog' })
+                } catch (e2) {
+                    gs.error('[ECO Watchdog] could not audit the failure for ' + number + ': ' + e2)
+                }
+            }
+        }
+
+        gs.info(
+            '[ECO Watchdog] run complete: scanned=' +
+                summary.scanned +
+                ' advanced=' +
+                summary.advanced +
+                ' timedOut=' +
+                summary.timedOut +
+                ' retried=' +
+                summary.retried +
+                ' errors=' +
+                summary.errors
+        )
+        return summary
+    },
+
+    type: 'EcoWatchdog',
+}
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:57</sys_created_on>
+        <sys_id>ded87e19c579401d95ba91fa7dc24062</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>EcoWatchdog</sys_name>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_include_ded87e19c579401d95ba91fa7dc24062</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:57</sys_updated_on>
+    </sys_script_include>
+</record_update>

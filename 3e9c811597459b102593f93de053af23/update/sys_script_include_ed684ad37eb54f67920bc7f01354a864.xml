@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>public</access>
+        <active>true</active>
+        <api_name>x_2338160_enterp_0.EcoAjax</api_name>
+        <caller_access>1</caller_access>
+        <client_callable>true</client_callable>
+        <description>ECO GlideAjax processor (read-only): validateChange, previewConflicts and allowedTransitions. Surfaces the same rules the server enforces.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>EcoAjax</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[/**
+ * EcoAjax — client-callable, read-only window onto the engine so client
+ * scripts and UI actions surface exactly the rules the server enforces.
+ *
+ * Nothing in this class mutates orchestration data: it validates, previews
+ * conflicts and lists the transitions whose guards currently pass.
+ */
+var EcoAjax = Class.create()
+
+EcoAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
+    /* ------------------------------------------------------------------ *
+     * Helpers
+     * ------------------------------------------------------------------ */
+
+    _json: function (obj) {
+        try {
+            return JSON.stringify(obj)
+        } catch (e) {
+            gs.error('[ECO] EcoAjax could not serialise a response: ' + e)
+            return '{"error":"serialisation failed"}'
+        }
+    },
+
+    _param: function (name) {
+        try {
+            var v = this.getParameter(name)
+            return v === null || v === undefined ? '' : '' + v
+        } catch (e) {
+            gs.error('[ECO] EcoAjax could not read parameter ' + name + ': ' + e)
+            return ''
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * validateChange
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Param: sysparm_change (change_request sys_id)
+     * @return {string} JSON {ok, errors[], path, change_type}
+     */
+    validateChange: function () {
+        var out = { ok: false, errors: [], path: '', change_type: '' }
+        try {
+            var changeId = this._param('sysparm_change')
+            if (!changeId) {
+                out.errors.push('No change was supplied.')
+                return this._json(out)
+            }
+            var result = new x_2338160_enterp_0.EcoEngine().validateChange(changeId)
+            out.ok = result.ok === true
+            out.errors = result.errors || []
+            out.path = '' + (result.path || '')
+            out.change_type = '' + (result.change_type || '')
+            gs.info(
+                '[ECO] EcoAjax.validateChange(' +
+                    changeId +
+                    ') -> ok=' +
+                    out.ok +
+                    ' errors=' +
+                    out.errors.length +
+                    ' path=' +
+                    out.path
+            )
+            return this._json(out)
+        } catch (e) {
+            gs.error('[ECO] EcoAjax.validateChange failed: ' + e)
+            out.ok = false
+            out.errors = ['Validation could not be completed on the server.']
+            return this._json(out)
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * previewConflicts
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Param: sysparm_change (change_request sys_id)
+     * READ-ONLY: creates no conflict rows.
+     * @return {string} JSON {total, blockers, items:[{type,severity,detail}]}
+     */
+    previewConflicts: function () {
+        var out = { total: 0, blockers: 0, items: [] }
+        try {
+            var changeId = this._param('sysparm_change')
+            if (!changeId) return this._json(out)
+            var preview = new x_2338160_enterp_0.EcoConflictDetector().preview(changeId)
+            out.total = preview.total || 0
+            out.blockers = preview.blockers || 0
+            out.items = preview.items || []
+            gs.info(
+                '[ECO] EcoAjax.previewConflicts(' +
+                    changeId +
+                    ') -> total=' +
+                    out.total +
+                    ' blockers=' +
+                    out.blockers
+            )
+            return this._json(out)
+        } catch (e) {
+            gs.error('[ECO] EcoAjax.previewConflicts failed: ' + e)
+            return this._json(out)
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * allowedTransitions
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Param: sysparm_orch (orchestration sys_id)
+     * @return {string} JSON {states:[]}
+     */
+    allowedTransitions: function () {
+        var out = { states: [] }
+        try {
+            var orchId = this._param('sysparm_orch')
+            if (!orchId) return this._json(out)
+            var orch = new GlideRecord('x_2338160_enterp_0_orch')
+            if (!orch.get(orchId)) {
+                gs.info('[ECO] EcoAjax.allowedTransitions: orchestration ' + orchId + ' not readable')
+                return this._json(out)
+            }
+            out.states = new x_2338160_enterp_0.EcoStateMachine().allowedTargets(orch) || []
+            gs.info(
+                '[ECO] EcoAjax.allowedTransitions(' +
+                    orch.getValue('number') +
+                    ') -> [' +
+                    out.states.join(', ') +
+                    ']'
+            )
+            return this._json(out)
+        } catch (e) {
+            gs.error('[ECO] EcoAjax.allowedTransitions failed: ' + e)
+            return this._json(out)
+        }
+    },
+
+    type: 'EcoAjax',
+})
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:57</sys_created_on>
+        <sys_id>ed684ad37eb54f67920bc7f01354a864</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>EcoAjax</sys_name>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_include_ed684ad37eb54f67920bc7f01354a864</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:57</sys_updated_on>
+    </sys_script_include>
+</record_update>

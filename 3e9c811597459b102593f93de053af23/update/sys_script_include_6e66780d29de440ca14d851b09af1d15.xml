@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>public</access>
+        <active>true</active>
+        <api_name>x_2338160_enterp_0.EcoAudit</api_name>
+        <caller_access>1</caller_access>
+        <client_callable>false</client_callable>
+        <description>ECO audit trail and idempotency ledger. log/claim/bindClaim/wasClaimed/fireEventOnce — the foundation that prevents duplicate approvals, tasks and notifications.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>EcoAudit</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[/**
+ * EcoAudit — the audit trail writer AND the idempotency foundation of the
+ * engine.
+ *
+ * `claim()` is the single primitive that prevents duplicate approvals,
+ * duplicate tasks and duplicate notifications when a change is updated
+ * repeatedly: every side effect is keyed, and the unique index on
+ * x_2338160_enterp_0_ledger.key makes the claim atomic.
+ *
+ * No method in this class is allowed to throw.
+ */
+var EcoAudit = Class.create()
+
+EcoAudit.prototype = {
+    initialize: function () {
+        this.C = new x_2338160_enterp_0.EcoConstants()
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Internal helpers
+     * ------------------------------------------------------------------ */
+
+    /** Accepts a GlideRecord or a sys_id string and returns the sys_id. */
+    _idOf: function (orch) {
+        if (!orch) return ''
+        if (typeof orch === 'string') return orch
+        try {
+            if (orch.getUniqueValue) {
+                var v = orch.getUniqueValue()
+                return v ? '' + v : ''
+            }
+        } catch (e) {
+            /* fall through */
+        }
+        return '' + orch
+    },
+
+    /** Best-effort ECO number for log lines. Never throws. */
+    _numberOf: function (orch) {
+        try {
+            if (orch && typeof orch !== 'string' && orch.getValue) {
+                var n = orch.getValue('number')
+                if (n) return '' + n
+            }
+            var id = this._idOf(orch)
+            if (!id) return 'ECO(none)'
+            var gr = new GlideRecord(this.C.TBL_ORCH)
+            if (gr.get(id)) return '' + (gr.getValue('number') || id)
+            return id
+        } catch (e) {
+            return 'ECO(unknown)'
+        }
+    },
+
+    _loadOrch: function (orch) {
+        try {
+            if (orch && typeof orch !== 'string' && orch.getUniqueValue) return orch
+            var id = this._idOf(orch)
+            if (!id) return null
+            var gr = new GlideRecord(this.C.TBL_ORCH)
+            if (gr.get(id)) return gr
+        } catch (e) {
+            gs.error('[ECO] EcoAudit._loadOrch failed: ' + e)
+        }
+        return null
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Sequence
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Next audit sequence number for an orchestration:
+     * (max existing sequence) + 1. GlideAggregate first, ordered query as
+     * a fallback, 1 as the floor.
+     */
+    nextSequence: function (orchId) {
+        try {
+            var ga = new GlideAggregate(this.C.TBL_AUDIT)
+            if (orchId) ga.addQuery('orchestration', orchId)
+            ga.addAggregate('MAX', 'sequence')
+            ga.query()
+            if (ga.next()) {
+                var max = parseInt(ga.getAggregate('MAX', 'sequence'), 10)
+                if (!isNaN(max) && max >= 0) return max + 1
+            }
+        } catch (e) {
+            gs.error('[ECO] EcoAudit.nextSequence aggregate failed: ' + e)
+        }
+        try {
+            var gr = new GlideRecord(this.C.TBL_AUDIT)
+            if (orchId) gr.addQuery('orchestration', orchId)
+            gr.orderByDesc('sequence')
+            gr.setLimit(1)
+            gr.query()
+            if (gr.next()) {
+                var n = parseInt(gr.getValue('sequence'), 10)
+                if (!isNaN(n) && n >= 0) return n + 1
+            }
+        } catch (e2) {
+            gs.error('[ECO] EcoAudit.nextSequence fallback failed: ' + e2)
+        }
+        return 1
+    },
+
+    /* ------------------------------------------------------------------ *
+     * log()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Append one audit row.
+     *
+     * @param {GlideRecord|string} orch orchestration record or sys_id
+     * @param {string} eventType one of EcoConstants.AUDIT_TYPES
+     * @param {string} message human readable message
+     * @param {object} [options] { fromState, toState, source, payload,
+     *                             relatedTable, relatedRecord, actor }
+     * @return {string} sys_id of the new audit row, or '' on failure
+     */
+    log: function (orch, eventType, message, options) {
+        var opts = options || {}
+        var orchId = this._idOf(orch)
+        try {
+            var gr = new GlideRecord(this.C.TBL_AUDIT)
+            gr.initialize()
+            if (orchId) gr.setValue('orchestration', orchId)
+            gr.setValue('sequence', this.nextSequence(orchId))
+            gr.setValue('event_type', '' + (eventType || 'decision'))
+            if (opts.fromState) gr.setValue('from_state', '' + opts.fromState)
+            if (opts.toState) gr.setValue('to_state', '' + opts.toState)
+            gr.setValue('source', '' + (opts.source || 'engine'))
+            gr.setValue('message', '' + (message || ''))
+            if (opts.payload !== null && opts.payload !== undefined) {
+                try {
+                    gr.setValue(
+                        'payload',
+                        typeof opts.payload === 'string' ? opts.payload : JSON.stringify(opts.payload)
+                    )
+                } catch (pe) {
+                    gr.setValue('payload', JSON.stringify({ payload_error: '' + pe }))
+                }
+            }
+            if (opts.relatedTable) gr.setValue('related_table', '' + opts.relatedTable)
+            if (opts.relatedRecord) gr.setValue('related_record', '' + opts.relatedRecord)
+            gr.setValue('actor', '' + (opts.actor || gs.getUserID()))
+            var sysId = gr.insert()
+            return sysId ? '' + sysId : ''
+        } catch (e) {
+            gs.error(
+                '[ECO] ' +
+                    this._numberOf(orch) +
+                    ' audit write failed (' +
+                    eventType +
+                    ': ' +
+                    message +
+                    '): ' +
+                    e
+            )
+            return ''
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Idempotency ledger
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Attempt to claim a dedupe key.
+     *
+     * @return {{claimed:boolean, record:string}} claimed=true on the FIRST
+     *   sighting of the key; claimed=false (with the previously stored
+     *   reference_record) on every repeat.
+     */
+    claim: function (orchId, key, kind, refTable, refRecord) {
+        if (!key) {
+            // Without a key we cannot dedupe; treat as a fresh claim so the
+            // caller still makes progress.
+            return { claimed: true, record: refRecord ? '' + refRecord : '' }
+        }
+        try {
+            var existing = new GlideRecord(this.C.TBL_LEDGER)
+            existing.addQuery('key', '' + key)
+            existing.setLimit(1)
+            existing.query()
+            if (existing.next()) {
+                return this._bumpHit(existing, key, kind)
+            }
+
+            var ins = new GlideRecord(this.C.TBL_LEDGER)
+            ins.initialize()
+            if (orchId) ins.setValue('orchestration', '' + orchId)
+            ins.setValue('key', '' + key)
+            if (kind) ins.setValue('kind', '' + kind)
+            if (refTable) ins.setValue('reference_table', '' + refTable)
+            if (refRecord) ins.setValue('reference_record', '' + refRecord)
+            ins.setValue('hit_count', 1)
+            var sysId = ins.insert()
+            if (!sysId) {
+                // Unique index collision from a concurrent writer.
+                gs.info('[ECO] Ledger insert lost a race for key=' + key + '; re-querying')
+                return this._requery(key, kind)
+            }
+            gs.info('[ECO] Ledger CLAIM key=' + key + ' kind=' + (kind || '') + ' (first sighting)')
+            return { claimed: true, record: refRecord ? '' + refRecord : '' }
+        } catch (e) {
+            gs.error('[ECO] EcoAudit.claim failed for key=' + key + ': ' + e)
+            return this._requery(key, kind)
+        }
+    },
+
+    _bumpHit: function (gr, key, kind) {
+        var stored = ''
+        try {
+            var hits = parseInt(gr.getValue('hit_count'), 10)
+            gr.setValue('hit_count', (isNaN(hits) ? 1 : hits) + 1)
+            gr.update()
+            stored = '' + (gr.getValue('reference_record') || '')
+        } catch (e) {
+            gs.error('[ECO] EcoAudit ledger hit_count update failed for key=' + key + ': ' + e)
+            try {
+                stored = '' + (gr.getValue('reference_record') || '')
+            } catch (e2) {
+                stored = ''
+            }
+        }
+        gs.info('[ECO] Ledger HIT key=' + key + ' kind=' + (kind || '') + ' — duplicate side effect suppressed')
+        return { claimed: false, record: stored }
+    },
+
+    _requery: function (key, kind) {
+        try {
+            var gr = new GlideRecord(this.C.TBL_LEDGER)
+            gr.addQuery('key', '' + key)
+            gr.setLimit(1)
+            gr.query()
+            if (gr.next()) return this._bumpHit(gr, key, kind)
+        } catch (e) {
+            gs.error('[ECO] EcoAudit._requery failed for key=' + key + ': ' + e)
+        }
+        // Fail closed: pretend the key was already claimed so we never
+        // duplicate a side effect we cannot account for.
+        return { claimed: false, record: '' }
+    },
+
+    /** Bind a claimed key to the record that was finally created. */
+    bindClaim: function (key, refTable, refRecord) {
+        if (!key) return false
+        try {
+            var gr = new GlideRecord(this.C.TBL_LEDGER)
+            gr.addQuery('key', '' + key)
+            gr.setLimit(1)
+            gr.query()
+            if (!gr.next()) return false
+            if (refTable) gr.setValue('reference_table', '' + refTable)
+            if (refRecord) gr.setValue('reference_record', '' + refRecord)
+            gr.update()
+            return true
+        } catch (e) {
+            gs.error('[ECO] EcoAudit.bindClaim failed for key=' + key + ': ' + e)
+            return false
+        }
+    },
+
+    /** True when the key has already been claimed. */
+    wasClaimed: function (key) {
+        if (!key) return false
+        try {
+            var gr = new GlideRecord(this.C.TBL_LEDGER)
+            gr.addQuery('key', '' + key)
+            gr.setLimit(1)
+            gr.query()
+            return gr.hasNext()
+        } catch (e) {
+            gs.error('[ECO] EcoAudit.wasClaimed failed for key=' + key + ': ' + e)
+            return true
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Notification dedupe
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Fire a registered event at most once per dedupe key. Always writes a
+     * `notification` audit row (recording suppression on a repeat).
+     *
+     * @return {boolean} true when the event was actually queued
+     */
+    fireEventOnce: function (orchGr, eventName, key, parm1, parm2) {
+        var orchId = this._idOf(orchGr)
+        var number = this._numberOf(orchGr)
+        try {
+            var claim = this.claim(orchId, key, 'notification', '', '')
+            if (!claim.claimed) {
+                gs.info(
+                    '[ECO] ' + number + ' notification SUPPRESSED (duplicate) event=' + eventName + ' key=' + key
+                )
+                this.log(orchId, 'notification', 'Suppressed duplicate event ' + eventName, {
+                    source: 'engine',
+                    payload: { event: eventName, key: key, suppressed: true },
+                })
+                return false
+            }
+
+            var gr = this._loadOrch(orchGr)
+            if (!gr) {
+                gs.error('[ECO] ' + number + ' cannot fire ' + eventName + ': orchestration record unavailable')
+                this.log(orchId, 'error', 'Cannot fire event ' + eventName + ': orchestration unavailable', {
+                    source: 'engine',
+                    payload: { event: eventName, key: key },
+                })
+                return false
+            }
+
+            gs.eventQueue(eventName, gr, '' + (parm1 === undefined || parm1 === null ? '' : parm1), '' + (parm2 === undefined || parm2 === null ? '' : parm2))
+            gs.info('[ECO] ' + number + ' notification FIRED event=' + eventName + ' key=' + key)
+            this.log(orchId, 'notification', 'Fired event ' + eventName, {
+                source: 'engine',
+                payload: {
+                    event: eventName,
+                    key: key,
+                    parm1: parm1 === undefined || parm1 === null ? '' : '' + parm1,
+                    parm2: parm2 === undefined || parm2 === null ? '' : '' + parm2,
+                    suppressed: false,
+                },
+            })
+            return true
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' fireEventOnce(' + eventName + ') failed: ' + e)
+            this.log(orchId, 'error', 'fireEventOnce failed for ' + eventName + ': ' + e, {
+                source: 'engine',
+                payload: { event: eventName, key: key },
+            })
+            return false
+        }
+    },
+
+    type: 'EcoAudit',
+}
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:56</sys_created_on>
+        <sys_id>6e66780d29de440ca14d851b09af1d15</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>EcoAudit</sys_name>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_include_6e66780d29de440ca14d851b09af1d15</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:56</sys_updated_on>
+    </sys_script_include>
+</record_update>

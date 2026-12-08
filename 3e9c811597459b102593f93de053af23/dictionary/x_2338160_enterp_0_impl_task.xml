@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="50183a32d2cc4f85abf8bcb3be645f3f" label="Implementation Task" name="x_2338160_enterp_0_impl_task" type="collection">
+        <element label="Rollback For" max_length="40" name="rollback_for" type="string"/>
+        <element label="Ended" name="ended" read_only="true" read_only_option="instance_configured" type="glide_date_time"/>
+        <element label="Attempt Count" name="attempt_count" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element label="Started" name="started" read_only="true" read_only_option="instance_configured" type="glide_date_time"/>
+        <element default="1" label="Retry Limit" name="retry_limit" type="integer"/>
+        <element label="Is Rollback" name="is_rollback" type="boolean"/>
+        <element label="Depends On" max_length="255" name="depends_on" type="string"/>
+        <element label="Task Key" max_length="40" name="task_key" type="string"/>
+        <element default="true" label="Critical" name="critical" type="boolean"/>
+        <element label="Phase" name="phase" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Post-implementation" sequence="4" value="post_implementation"/>
+                <element inactive_on_update="false" label="Pre-implementation" sequence="1" value="pre_implementation"/>
+                <element inactive_on_update="false" label="Implementation" sequence="2" value="implementation"/>
+                <element inactive_on_update="false" label="Validation" sequence="3" value="validation"/>
+            </choice>
+        </element>
+        <element default="javascript:global.getNextObjNumberPadded();" display="true" label="Number" max_length="40" name="number" type="string"/>
+        <element label="Assignment Group" name="assignment_group" reference="sys_user_group" type="reference"/>
+        <element label="Result" max_length="4000" name="result" type="multi_two_lines"/>
+        <element default="pending" label="State" name="state" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Rolled back" sequence="9" value="rolled_back"/>
+                <element inactive_on_update="false" label="Ready" sequence="3" value="ready"/>
+                <element inactive_on_update="false" label="Rollback failed" sequence="10" value="rollback_failed"/>
+                <element inactive_on_update="false" label="Complete" sequence="5" value="complete"/>
+                <element inactive_on_update="false" label="Running" sequence="4" value="running"/>
+                <element inactive_on_update="false" label="Pending" sequence="1" value="pending"/>
+                <element inactive_on_update="false" label="Skipped" sequence="7" value="skipped"/>
+                <element inactive_on_update="false" label="Cancelled" sequence="8" value="cancelled"/>
+                <element inactive_on_update="false" label="Blocked" sequence="2" value="blocked"/>
+                <element inactive_on_update="false" label="Failed" sequence="6" value="failed"/>
+            </choice>
+        </element>
+        <element label="Template" name="template" reference="x_2338160_enterp_0_task_tpl" type="reference"/>
+        <element default="60" label="Timeout (minutes)" name="timeout_minutes" type="integer"/>
+        <element label="Assigned To" name="assigned_to" reference="sys_user" type="reference"/>
+        <element label="Short Description" max_length="255" name="short_description" type="string"/>
+        <element default="not_required" label="Rollback State" name="rollback_state" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="In progress" sequence="3" value="in_progress"/>
+                <element inactive_on_update="false" label="Manual required" sequence="6" value="manual_required"/>
+                <element inactive_on_update="false" label="Not required" sequence="1" value="not_required"/>
+                <element inactive_on_update="false" label="Failed" sequence="5" value="failed"/>
+                <element inactive_on_update="false" label="Complete" sequence="4" value="complete"/>
+                <element inactive_on_update="false" label="Pending" sequence="2" value="pending"/>
+            </choice>
+        </element>
+        <element label="Error Message" max_length="4000" name="error_message" type="multi_two_lines"/>
+        <element label="Orchestration" name="orchestration" reference="x_2338160_enterp_0_orch" reference_cascade_rule="delete" type="reference"/>
+        <element label="Rollback Script" max_length="8000" name="rollback_script" type="script"/>
+        <element label="Execution Script" max_length="8000" name="execution_script" type="script"/>
+        <element label="Automated" name="automated" type="boolean"/>
+        <element hint="Topological level; tasks at the same level may run in parallel." label="Dependency Level" name="dependency_level" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element label="Timeout At" name="timeout_at" read_only="true" read_only_option="instance_configured" type="glide_date_time"/>
+        <index name="index">
+            <element name="assigned_to"/>
+        </index>
+        <index name="index2">
+            <element name="assignment_group"/>
+        </index>
+        <index name="index3">
+            <element name="orchestration"/>
+        </index>
+        <index name="index4">
+            <element name="template"/>
+        </index>
+    </element>
+</database>

@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_ui_section caption="Idempotency Ledger" section_id="38f26b8d366f4ab9a298a5d3ba778d51" sys_domain="global" table="x_2338160_enterp_0_ledger" version="3" view="">
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.begin_split</element>
+            <position>0</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>c285c31a70294215a57a6f77d2ee9311</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Idempotency Ledger" display_value="Idempotency Ledger" name="x_2338160_enterp_0_ledger" sys_domain="global" view="Default view">38f26b8d366f4ab9a298a5d3ba778d51</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type>.begin_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>orchestration</element>
+            <position>1</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>8c62245301444f83bf8a5de5f5db2f4d</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Idempotency Ledger" display_value="Idempotency Ledger" name="x_2338160_enterp_0_ledger" sys_domain="global" view="Default view">38f26b8d366f4ab9a298a5d3ba778d51</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>key</element>
+            <position>2</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>719fe0998c3f4dd2b2b1c1b03aa5a81c</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Idempotency Ledger" display_value="Idempotency Ledger" name="x_2338160_enterp_0_ledger" sys_domain="global" view="Default view">38f26b8d366f4ab9a298a5d3ba778d51</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>kind</element>
+            <position>3</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>9bbd3e4e125e42c2b7ffeb321989a532</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Idempotency Ledger" display_value="Idempotency Ledger" name="x_2338160_enterp_0_ledger" sys_domain="global" view="Default view">38f26b8d366f4ab9a298a5d3ba778d51</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.split</element>
+            <position>4</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>ee9241823c2a483985432447b4645257</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Idempotency Ledger" display_value="Idempotency Ledger" name="x_2338160_enterp_0_ledger" sys_domain="global" view="Default view">38f26b8d366f4ab9a298a5d3ba778d51</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type>.split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>reference_table</element>
+            <position>5</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>706d4523164648908cfff82f8f70449c</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Idempotency Ledger" display_value="Idempotency Ledger" name="x_2338160_enterp_0_ledger" sys_domain="global" view="Default view">38f26b8d366f4ab9a298a5d3ba778d51</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>reference_record</element>
+            <position>6</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>d7e39a64def24979a95262e8083e009e</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Idempotency Ledger" display_value="Idempotency Ledger" name="x_2338160_enterp_0_ledger" sys_domain="global" view="Default view">38f26b8d366f4ab9a298a5d3ba778d51</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>hit_count</element>
+            <position>7</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>452182412dc2474db4c86b0202165f92</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Idempotency Ledger" display_value="Idempotency Ledger" name="x_2338160_enterp_0_ledger" sys_domain="global" view="Default view">38f26b8d366f4ab9a298a5d3ba778d51</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.end_split</element>
+            <position>8</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:00</sys_created_on>
+            <sys_id>f8f89e43d2c6405da5a2700b1e146fc6</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Idempotency Ledger" display_value="Idempotency Ledger" name="x_2338160_enterp_0_ledger" sys_domain="global" view="Default view">38f26b8d366f4ab9a298a5d3ba778d51</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:00</sys_updated_on>
+            <sys_user/>
+            <type>.end_split</type>
+        </sys_ui_element>
+        <sys_ui_section action="INSERT_OR_UPDATE">
+            <caption>Idempotency Ledger</caption>
+            <header>false</header>
+            <name>x_2338160_enterp_0_ledger</name>
+            <roles/>
+            <sys_class_name>sys_ui_section</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 07:56:05</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>38f26b8d366f4ab9a298a5d3ba778d51</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>x_2338160_enterp_0_ledger</sys_name>
+            <sys_overrides/>
+            <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+            <sys_update_name>sys_ui_section_38f26b8d366f4ab9a298a5d3ba778d51</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 07:56:05</sys_updated_on>
+            <sys_user/>
+            <title>false</title>
+            <view display_value="Default view" name="NULL">Default view</view>
+            <view_name/>
+        </sys_ui_section>
+    </sys_ui_section>
+</record_update>

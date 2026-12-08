@@ -1,0 +1,572 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>public</access>
+        <active>true</active>
+        <api_name>x_2338160_enterp_0.EcoRollbackManager</api_name>
+        <caller_access>1</caller_access>
+        <client_callable>false</client_callable>
+        <description>ECO rollback and recovery: automatic reverse-order rollback tasks, recovery_task, manual and none strategies. A failed rollback always lands in recovery_pending.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>EcoRollbackManager</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[/**
+ * EcoRollbackManager — rollback and recovery.
+ *
+ * A FAILED ROLLBACK NEVER SILENTLY CLOSES THE CHANGE: it always lands in
+ * `recovery_pending` with rollback_state='failed' so a human has to act.
+ */
+var EcoRollbackManager = Class.create()
+
+EcoRollbackManager.prototype = {
+    initialize: function () {
+        this.C = new x_2338160_enterp_0.EcoConstants()
+        this.audit = new x_2338160_enterp_0.EcoAudit()
+        this.config = new x_2338160_enterp_0.EcoConfig()
+        this.sm = new x_2338160_enterp_0.EcoStateMachine()
+        this.tasks = new x_2338160_enterp_0.EcoTaskOrchestrator()
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Helpers
+     * ------------------------------------------------------------------ */
+
+    _orchNumber: function (orchGr) {
+        try {
+            return '' + (orchGr.getValue('number') || orchGr.getUniqueValue())
+        } catch (e) {
+            return 'ECO(unknown)'
+        }
+    },
+
+    _nowStr: function () {
+        return new GlideDateTime().getValue()
+    },
+
+    _grInt: function (gr, field, dflt) {
+        var n = parseInt(gr.getValue(field), 10)
+        return isNaN(n) ? (dflt === undefined ? 0 : dflt) : n
+    },
+
+    _grBool: function (gr, field) {
+        var v = '' + (gr.getValue(field) || '')
+        return v === 'true' || v === '1'
+    },
+
+    _deps: function (raw) {
+        var out = []
+        var parts = ('' + (raw || '')).split(',')
+        for (var i = 0; i < parts.length; i++) {
+            var k = ('' + parts[i]).trim()
+            if (k) out.push(k)
+        }
+        return out
+    },
+
+    _loadOrch: function (orch) {
+        try {
+            if (orch && typeof orch !== 'string' && orch.getUniqueValue) return orch
+            var gr = new GlideRecord(this.C.TBL_ORCH)
+            if (orch && gr.get('' + orch)) return gr
+        } catch (e) {
+            gs.error('[ECO] EcoRollbackManager._loadOrch failed: ' + e)
+        }
+        return null
+    },
+
+    /* ------------------------------------------------------------------ *
+     * initiate()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Start the rollback / recovery flow for a failed orchestration using
+     * the path's rollback_strategy.
+     *
+     * @param {GlideRecord} orchGr
+     * @param {string} reason
+     * @return {{ok:boolean, strategy:string, created:number, state:string}}
+     */
+    initiate: function (orchGr, reason) {
+        var out = { ok: false, strategy: '', created: 0, state: '' }
+        var number = '?'
+        try {
+            if (!orchGr) return out
+            number = this._orchNumber(orchGr)
+            var pathObj = this.config.getPathById(orchGr.getValue('path'))
+            var strategy = '' + ((pathObj && pathObj.rollback_strategy) || 'manual')
+            out.strategy = strategy
+
+            orchGr.setValue('failure_reason', '' + (reason || 'Orchestration failed'))
+            orchGr.update()
+
+            gs.info('[ECO] ' + number + ' ROLLBACK initiated (strategy=' + strategy + '): ' + reason)
+            this.audit.log(orchGr, 'rollback', 'Rollback initiated using strategy "' + strategy + '": ' + (reason || ''), {
+                source: 'engine',
+                payload: { strategy: strategy, reason: '' + (reason || '') },
+            })
+
+            if (strategy === 'automatic') {
+                out.created = this._generateRollbackTasks(orchGr)
+                orchGr.setValue('rollback_state', 'in_progress')
+                orchGr.setValue('recovery_mode', 'auto_rollback')
+                orchGr.update()
+                this.audit.fireEventOnce(
+                    orchGr,
+                    this.C.EVT_ROLLBACK_STARTED,
+                    'rbstart:' + orchGr.getUniqueValue(),
+                    'automatic',
+                    '' + out.created
+                )
+                out.ok = this.sm.transition(orchGr, 'rolling_back', 'engine', { system: true })
+                out.state = '' + orchGr.getValue('state')
+                if (out.ok) this.processRollback(orchGr)
+                return out
+            }
+
+            if (strategy === 'recovery_task') {
+                out.created = this._createRecoveryTask(orchGr) ? 1 : 0
+                orchGr.setValue('rollback_state', 'pending')
+                orchGr.setValue('recovery_mode', 'manual_recovery')
+                orchGr.update()
+                this.audit.fireEventOnce(
+                    orchGr,
+                    this.C.EVT_ROLLBACK_STARTED,
+                    'rbstart:' + orchGr.getUniqueValue(),
+                    'recovery_task',
+                    '' + out.created
+                )
+                out.ok = this.sm.transition(orchGr, 'recovery_pending', 'engine', { system: true })
+                out.state = '' + orchGr.getValue('state')
+                return out
+            }
+
+            if (strategy === 'none') {
+                orchGr.setValue('rollback_state', 'not_required')
+                orchGr.setValue('recovery_mode', 'forward_fix')
+                orchGr.update()
+                gs.info('[ECO] ' + number + ' rollback strategy "none": closing as failed (forward fix)')
+                out.ok = this.sm.transition(orchGr, 'closed_failed', 'engine', { system: true })
+                out.state = '' + orchGr.getValue('state')
+                this.audit.fireEventOnce(
+                    orchGr,
+                    this.C.EVT_FAILED,
+                    'failed:' + orchGr.getUniqueValue(),
+                    '' + (reason || ''),
+                    'forward_fix'
+                )
+                return out
+            }
+
+            // manual (and any unrecognised strategy): human must act.
+            orchGr.setValue('rollback_state', 'manual_required')
+            orchGr.setValue('recovery_mode', 'manual_recovery')
+            orchGr.update()
+            this.audit.fireEventOnce(
+                orchGr,
+                this.C.EVT_ROLLBACK_STARTED,
+                'rbstart:' + orchGr.getUniqueValue(),
+                'manual',
+                '' + (reason || '')
+            )
+            out.ok = this.sm.transition(orchGr, 'recovery_pending', 'engine', { system: true })
+            out.state = '' + orchGr.getValue('state')
+            return out
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' EcoRollbackManager.initiate failed: ' + e)
+            this.audit.log(orchGr, 'error', 'Rollback initiation failed: ' + e, { source: 'engine' })
+            return out
+        }
+    },
+
+    /**
+     * Create reverse-order rollback tasks for every completed forward task.
+     * @return {number} rollback tasks created
+     */
+    _generateRollbackTasks: function (orchGr) {
+        var created = 0
+        var number = this._orchNumber(orchGr)
+        try {
+            var orchId = '' + orchGr.getUniqueValue()
+            var pathObj = this.config.getPathById(orchGr.getValue('path'))
+            var rbTemplates = this.config.getRollbackTemplates(orchGr.getValue('path'))
+
+            // Index rollback templates by the task_key they roll back.
+            var tplByFor = {}
+            for (var t = 0; t < rbTemplates.length; t++) {
+                var rf = '' + (rbTemplates[t].rollback_for || '')
+                if (rf) tplByFor[rf] = rbTemplates[t]
+            }
+
+            // Collect the completed forward tasks.
+            var completed = []
+            var maxLevel = 0
+            var gr = new GlideRecord(this.C.TBL_TASK)
+            gr.addQuery('orchestration', orchId)
+            gr.addQuery('is_rollback', false)
+            gr.addQuery('state', 'complete')
+            gr.orderByDesc('dependency_level')
+            gr.query()
+            while (gr.next()) {
+                var level = this._grInt(gr, 'dependency_level', 0)
+                if (level > maxLevel) maxLevel = level
+                completed.push({
+                    sys_id: '' + gr.getUniqueValue(),
+                    task_key: '' + (gr.getValue('task_key') || ''),
+                    short_description: '' + (gr.getValue('short_description') || ''),
+                    phase: '' + (gr.getValue('phase') || ''),
+                    depends_on: '' + (gr.getValue('depends_on') || ''),
+                    level: level,
+                    assignment_group: '' + (gr.getValue('assignment_group') || ''),
+                    automated: this._grBool(gr, 'automated'),
+                    critical: this._grBool(gr, 'critical'),
+                    retry_limit: this._grInt(gr, 'retry_limit', 0),
+                    timeout_minutes: this._grInt(gr, 'timeout_minutes', 0),
+                    rollback_script: '' + (gr.getValue('rollback_script') || ''),
+                })
+            }
+
+            if (completed.length === 0) {
+                gs.info('[ECO] ' + number + ' no completed tasks to roll back')
+                return 0
+            }
+
+            // Reverse the edges: rb_A depends on rb_<each dependent of A>.
+            var completedKeys = {}
+            var i
+            for (i = 0; i < completed.length; i++) completedKeys[completed[i].task_key] = true
+            var reverseDeps = {}
+            for (i = 0; i < completed.length; i++) {
+                var deps = this._deps(completed[i].depends_on)
+                for (var d = 0; d < deps.length; d++) {
+                    if (!completedKeys[deps[d]]) continue
+                    if (!reverseDeps[deps[d]]) reverseDeps[deps[d]] = []
+                    reverseDeps[deps[d]].push('rb_' + completed[i].task_key)
+                }
+            }
+
+            for (i = 0; i < completed.length; i++) {
+                var orig = completed[i]
+                var rbKey = 'rb_' + orig.task_key
+                var key = 'rb:' + orchId + ':' + rbKey
+                var claim = this.audit.claim(orchId, key, 'task', this.C.TBL_TASK, '')
+                if (!claim.claimed) continue
+
+                var tpl = tplByFor[orig.task_key] || null
+                var script = orig.rollback_script
+                if (!script && tpl) script = '' + (tpl.rollback_script || '')
+
+                var rb = new GlideRecord(this.C.TBL_TASK)
+                rb.initialize()
+                rb.setValue('orchestration', orchId)
+                if (tpl) rb.setValue('template', tpl.sys_id)
+                rb.setValue('task_key', rbKey)
+                rb.setValue(
+                    'short_description',
+                    'Rollback: ' + (orig.short_description || orig.task_key)
+                )
+                rb.setValue('phase', orig.phase || 'implementation')
+                rb.setValue('depends_on', (reverseDeps[orig.task_key] || []).join(','))
+                rb.setValue('dependency_level', maxLevel - orig.level)
+                rb.setValue('state', 'pending')
+                if (orig.assignment_group) rb.setValue('assignment_group', orig.assignment_group)
+                rb.setValue('automated', orig.automated)
+                rb.setValue('critical', orig.critical)
+                rb.setValue('attempt_count', 0)
+                rb.setValue('retry_limit', orig.retry_limit)
+                rb.setValue(
+                    'timeout_minutes',
+                    orig.timeout_minutes > 0 ? orig.timeout_minutes : parseInt((pathObj && pathObj.task_timeout_minutes) || 0, 10) || 0
+                )
+                rb.setValue('is_rollback', true)
+                rb.setValue('rollback_for', orig.task_key)
+                rb.setValue('rollback_state', 'pending')
+                if (script) rb.setValue('rollback_script', script)
+                var sysId = rb.insert()
+                if (!sysId) {
+                    gs.error('[ECO] ' + number + ' rollback task insert returned null for ' + rbKey)
+                    continue
+                }
+                this.audit.bindClaim(key, this.C.TBL_TASK, '' + sysId)
+                created++
+            }
+
+            gs.info(
+                '[ECO] ' +
+                    number +
+                    ' ROLLBACK tasks created: ' +
+                    created +
+                    ' (reverse of ' +
+                    completed.length +
+                    ' completed task(s), levels 0..' +
+                    maxLevel +
+                    ')'
+            )
+            this.audit.log(orchGr, 'rollback', 'Created ' + created + ' rollback task(s) in reverse dependency order', {
+                source: 'engine',
+                payload: { created: created, completed_tasks: completed.length, max_level: maxLevel },
+            })
+            return created
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' rollback task generation failed: ' + e)
+            this.audit.log(orchGr, 'error', 'Rollback task generation failed: ' + e, { source: 'engine' })
+            return created
+        }
+    },
+
+    /** One manual recovery task for the change's assignment group. */
+    _createRecoveryTask: function (orchGr) {
+        var number = this._orchNumber(orchGr)
+        try {
+            var orchId = '' + orchGr.getUniqueValue()
+            var key = 'rb:' + orchId + ':rb_manual_recovery'
+            var claim = this.audit.claim(orchId, key, 'task', this.C.TBL_TASK, '')
+            if (!claim.claimed) return false
+
+            var assignmentGroup = ''
+            var changeId = '' + (orchGr.getValue('change') || '')
+            if (changeId) {
+                var cg = new GlideRecord(this.C.TBL_CHANGE)
+                if (cg.get(changeId)) assignmentGroup = '' + (cg.getValue('assignment_group') || '')
+            }
+
+            var gr = new GlideRecord(this.C.TBL_TASK)
+            gr.initialize()
+            gr.setValue('orchestration', orchId)
+            gr.setValue('task_key', 'rb_manual_recovery')
+            gr.setValue(
+                'short_description',
+                'Manual recovery required: ' + (orchGr.getValue('failure_reason') || 'orchestration failed')
+            )
+            gr.setValue('phase', 'post_implementation')
+            gr.setValue('dependency_level', 0)
+            gr.setValue('state', 'ready')
+            if (assignmentGroup) gr.setValue('assignment_group', assignmentGroup)
+            gr.setValue('automated', false)
+            gr.setValue('critical', true)
+            gr.setValue('attempt_count', 0)
+            gr.setValue('retry_limit', 0)
+            gr.setValue('is_rollback', true)
+            gr.setValue('rollback_state', 'pending')
+            var sysId = gr.insert()
+            if (!sysId) {
+                gs.error('[ECO] ' + number + ' manual recovery task insert returned null')
+                return false
+            }
+            this.audit.bindClaim(key, this.C.TBL_TASK, '' + sysId)
+            gs.info('[ECO] ' + number + ' manual recovery task created (' + sysId + ')')
+            this.audit.log(orchGr, 'recovery', 'Created a manual recovery task for human action', {
+                source: 'engine',
+                relatedTable: this.C.TBL_TASK,
+                relatedRecord: '' + sysId,
+                payload: { assignment_group: assignmentGroup },
+            })
+            return true
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' recovery task creation failed: ' + e)
+            this.audit.log(orchGr, 'error', 'Recovery task creation failed: ' + e, { source: 'engine' })
+            return false
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * processRollback()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Drive the rollback task graph, exactly like the forward path.
+     *
+     * @param {GlideRecord} orchGr
+     * @return {{done:boolean, failed:boolean, started:number, remaining:number}}
+     */
+    processRollback: function (orchGr) {
+        var out = { done: false, failed: false, started: 0, remaining: 0 }
+        var number = '?'
+        try {
+            if (!orchGr) return out
+            number = this._orchNumber(orchGr)
+
+            this.tasks.processTimeouts(orchGr)
+            this.tasks.refreshReadiness(orchGr)
+            out.started = this.tasks.startReady(orchGr)
+            this.tasks.recount(orchGr)
+
+            var status = this.tasks.status(orchGr)
+            out.remaining = status.remaining
+
+            gs.info(
+                '[ECO] ' +
+                    number +
+                    ' ROLLBACK progress: total=' +
+                    status.total +
+                    ' complete=' +
+                    status.complete +
+                    ' failed=' +
+                    status.failed +
+                    ' running=' +
+                    status.running +
+                    ' remaining=' +
+                    status.remaining
+            )
+
+            if (status.failed > 0 && status.remaining === 0) {
+                out.failed = true
+                return this._rollbackFailed(orchGr, out, status)
+            }
+
+            if (status.total > 0 && status.allDone && status.failed === 0) {
+                orchGr.setValue('rollback_state', 'complete')
+                orchGr.update()
+                gs.info('[ECO] ' + number + ' ROLLBACK complete: all rollback tasks succeeded')
+                this.audit.log(orchGr, 'rollback', 'Rollback completed successfully', {
+                    source: 'engine',
+                    payload: { total: status.total, complete: status.complete },
+                })
+                if (this.sm.transition(orchGr, 'rolled_back', 'engine', { system: true })) {
+                    this.sm.transition(orchGr, 'closed_failed', 'engine', { system: true })
+                }
+                this.audit.fireEventOnce(
+                    orchGr,
+                    this.C.EVT_FAILED,
+                    'failed:' + orchGr.getUniqueValue(),
+                    '' + (orchGr.getValue('failure_reason') || ''),
+                    'rolled_back'
+                )
+                out.done = true
+                return out
+            }
+
+            if (status.total === 0) {
+                // Nothing to roll back: close out as failed.
+                orchGr.setValue('rollback_state', 'complete')
+                orchGr.update()
+                gs.info('[ECO] ' + number + ' ROLLBACK had no tasks; closing as failed')
+                this.audit.log(orchGr, 'rollback', 'No rollback tasks existed; closing orchestration as failed', {
+                    source: 'engine',
+                })
+                if (this.sm.transition(orchGr, 'rolled_back', 'engine', { system: true })) {
+                    this.sm.transition(orchGr, 'closed_failed', 'engine', { system: true })
+                }
+                out.done = true
+                return out
+            }
+
+            return out
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' processRollback failed: ' + e)
+            this.audit.log(orchGr, 'error', 'processRollback failed: ' + e, { source: 'engine' })
+            // Fail-closed: a broken rollback must end up with a human.
+            try {
+                this._rollbackFailed(orchGr, out, { failed: 1, total: 0, complete: 0 })
+            } catch (e2) {
+                gs.error('[ECO] ' + number + ' could not park a failed rollback: ' + e2)
+            }
+            return out
+        }
+    },
+
+    /** A failed rollback parks in recovery_pending — never closes silently. */
+    _rollbackFailed: function (orchGr, out, status) {
+        var number = this._orchNumber(orchGr)
+        orchGr.setValue('rollback_state', 'failed')
+        orchGr.setValue('recovery_mode', 'manual_recovery')
+        orchGr.update()
+
+        gs.error(
+            '[ECO] ' +
+                number +
+                ' ROLLBACK FAILED: ' +
+                (status.failed || 0) +
+                ' rollback task(s) failed — parking in recovery_pending for human action'
+        )
+        this.audit.log(
+            orchGr,
+            'error',
+            'Rollback failed: ' + (status.failed || 0) + ' rollback task(s) could not complete. Manual recovery required.',
+            {
+                source: 'engine',
+                payload: { failed: status.failed || 0, total: status.total || 0, complete: status.complete || 0 },
+            }
+        )
+        this.audit.log(orchGr, 'rollback', 'Rollback failed; orchestration parked in recovery_pending', {
+            source: 'engine',
+        })
+        this.audit.fireEventOnce(
+            orchGr,
+            this.C.EVT_ROLLBACK_FAILED,
+            'rbfail:' + orchGr.getUniqueValue(),
+            '' + (status.failed || 0),
+            '' + (orchGr.getValue('failure_reason') || '')
+        )
+        this.sm.transition(orchGr, 'recovery_pending', 'engine', { system: true })
+        out.failed = true
+        out.done = false
+        return out
+    },
+
+    /* ------------------------------------------------------------------ *
+     * markManuallyRecovered()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Operator-driven exit from `recovery_pending`.
+     *
+     * @param {GlideRecord|string} orchGr
+     * @param {string} notes
+     * @param {string} actorId
+     * @return {boolean}
+     */
+    markManuallyRecovered: function (orchGr, notes, actorId) {
+        var number = '?'
+        try {
+            var orch = this._loadOrch(orchGr)
+            if (!orch) return false
+            number = this._orchNumber(orch)
+            var state = '' + (orch.getValue('state') || '')
+            if (state !== 'recovery_pending') {
+                gs.info(
+                    '[ECO] ' + number + ' markManuallyRecovered BLOCKED: state is ' + state + ', not recovery_pending'
+                )
+                this.audit.log(
+                    orch,
+                    'transition_blocked',
+                    'Manual recovery can only be recorded from recovery_pending (current state: ' + state + ')',
+                    { source: 'ui', actor: actorId || gs.getUserID() }
+                )
+                return false
+            }
+
+            orch.setValue('rollback_state', 'complete')
+            orch.update()
+
+            gs.info('[ECO] ' + number + ' manual recovery recorded by ' + (actorId || gs.getUserID()))
+            this.audit.log(orch, 'recovery', 'Manually recovered: ' + (notes || 'no notes supplied'), {
+                source: 'ui',
+                actor: actorId || gs.getUserID(),
+                payload: { notes: '' + (notes || '') },
+            })
+
+            var ok = this.sm.transition(orch, 'closed_failed', 'ui', { system: true })
+            return ok
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' markManuallyRecovered failed: ' + e)
+            this.audit.log(orchGr, 'error', 'markManuallyRecovered failed: ' + e, { source: 'ui' })
+            return false
+        }
+    },
+
+    type: 'EcoRollbackManager',
+}
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:57</sys_created_on>
+        <sys_id>d5261ef3217b42e1b39d9f54b89214a6</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>EcoRollbackManager</sys_name>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_include_d5261ef3217b42e1b39d9f54b89214a6</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:57</sys_updated_on>
+    </sys_script_include>
+</record_update>

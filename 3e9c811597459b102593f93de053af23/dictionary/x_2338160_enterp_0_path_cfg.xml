@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="868a7f1eb72841759b96690f0683324c" label="Change Path Configuration" name="x_2338160_enterp_0_path_cfg" type="collection">
+        <element default="true" label="Active" name="active" type="boolean"/>
+        <element label="Auto Approve" name="auto_approve" type="boolean"/>
+        <element default="100" label="Order" name="order" type="integer"/>
+        <element default="0" label="Minimum Lead Time (hours)" name="min_lead_time_hours" type="integer"/>
+        <element default="60" label="Task Timeout (minutes)" name="task_timeout_minutes" type="integer"/>
+        <element default="automatic" label="Rollback Strategy" name="rollback_strategy" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Manual" sequence="2" value="manual"/>
+                <element inactive_on_update="false" label="Automatic" sequence="1" value="automatic"/>
+                <element inactive_on_update="false" label="Recovery Task" sequence="3" value="recovery_task"/>
+                <element inactive_on_update="false" label="None" sequence="4" value="none"/>
+            </choice>
+        </element>
+        <element default="1" label="Task Retry Limit" name="task_retry_limit" type="integer"/>
+        <element label="Description" max_length="4000" name="description" type="multi_two_lines"/>
+        <element default="3" label="Max Orchestration Retries" name="max_orchestration_retries" type="integer"/>
+        <element display="true" label="Name" mandatory="true" max_length="100" name="name" type="string"/>
+        <element label="Require CAB" name="require_cab" type="boolean"/>
+        <element default="true" label="Require Rollback Plan" name="require_rollback_plan" type="boolean"/>
+        <element label="Change Type" name="change_type" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Standard" sequence="1" value="standard"/>
+                <element inactive_on_update="false" label="Normal" sequence="2" value="normal"/>
+                <element inactive_on_update="false" label="Emergency" sequence="3" value="emergency"/>
+            </choice>
+        </element>
+        <element default="true" label="Block on Blocker Conflict" name="block_on_blocker_conflict" type="boolean"/>
+        <element default="48" label="Approval Timeout (hours)" name="approval_timeout_hours" type="integer"/>
+        <element default="true" label="Require Conflict Check" name="require_conflict_check" type="boolean"/>
+        <element label="Allow Conflict Override" name="allow_conflict_override" type="boolean"/>
+        <element label="Require Test Plan" name="require_test_plan" type="boolean"/>
+    </element>
+</database>

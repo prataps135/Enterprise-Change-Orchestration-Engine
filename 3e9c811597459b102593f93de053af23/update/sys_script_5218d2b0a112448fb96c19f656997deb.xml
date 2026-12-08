@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_script">
+    <sys_script action="INSERT_OR_UPDATE">
+        <abort_action>false</abort_action>
+        <access>package_private</access>
+        <action_delete>false</action_delete>
+        <action_insert>false</action_insert>
+        <action_query>false</action_query>
+        <action_update>true</action_update>
+        <active>true</active>
+        <add_message>false</add_message>
+        <advanced>true</advanced>
+        <change_fields>false</change_fields>
+        <client_callable>false</client_callable>
+        <collection>x_2338160_enterp_0_orch</collection>
+        <condition/>
+        <description>Blocks hand-editing of orchestration state outside the state machine. A manual edit must satisfy the SAME EcoStateMachine.canTransition() guard an engine transition does (configured edge + guard_script + requires_role), evaluated with {system:false} against the pre-update state. Illegal edits are reverted to previous.state, an error message is shown and a transition_blocked audit row is written. Holders of x_2338160_enterp_0.eco_admin are the documented break-glass and may force any state.</description>
+        <execute_function>false</execute_function>
+        <filter_condition/>
+        <is_rest>false</is_rest>
+        <message/>
+        <name>ECO Guard Orch State Edit</name>
+        <order>100</order>
+        <priority>100</priority>
+        <rest_method/>
+        <rest_method_text/>
+        <rest_service/>
+        <rest_service_text/>
+        <rest_variables/>
+        <role_conditions/>
+        <script><![CDATA[/**
+ * ECO Guard Orch State Edit — before update on x_2338160_enterp_0_orch.
+ *
+ * Stops the orchestration state being hand-driven around the state machine.
+ *
+ * The engine cannot be modified to set a session flag, so instead of trying
+ * to detect "did the engine do this?" the rule applies the SAME guard the
+ * engine applies: EcoStateMachine.canTransition(). The configured transition
+ * table is therefore the single source of truth — a manual form edit has to
+ * satisfy exactly the same configured edge, guard_script and requires_role
+ * that an engine transition does. Engine transitions pass this rule for free
+ * because they are, by definition, configured transitions.
+ *
+ * Note on `from` state: in a `before` rule the DB still holds the OLD value,
+ * so a freshly-read GlideRecord is used as the "from" record. Passing
+ * `current` would make fromState == toState and nothing would ever be legal.
+ *
+ * eco_admin is the documented break-glass: an admin may force any state.
+ */
+;(function executeRule(current, previous) {
+    try {
+        if (!current.state || !current.state.changes || !current.state.changes()) return
+
+        var target = '' + (current.getValue('state') || '')
+        var from = '' + (previous ? previous.getValue('state') || '' : '')
+        var orchId = '' + current.getUniqueValue()
+        var number = '' + (current.getValue('number') || orchId)
+
+        if (!target || target === from) return
+
+        /* Break-glass: eco_admin (and platform admin) may force a state. */
+        if (gs.hasRole('x_2338160_enterp_0.eco_admin')) {
+            gs.info(
+                '[ECO] ' +
+                    number +
+                    ' state forced ' +
+                    from +
+                    ' -> ' +
+                    target +
+                    ' by eco_admin ' +
+                    gs.getUserName() +
+                    ' (state-machine guard bypassed)'
+            )
+            return
+        }
+
+        /* Read the pre-update row so canTransition() sees the real `from`. */
+        var fresh = new GlideRecord('x_2338160_enterp_0_orch')
+        if (!fresh.get(orchId)) return
+
+        var check = new x_2338160_enterp_0.EcoStateMachine().canTransition(fresh, target, { system: false })
+
+        if (check && check.allowed) return
+
+        var reason = (check && check.reason) || 'Transition ' + from + ' -> ' + target + ' is not configured.'
+
+        current.setValue('state', from)
+
+        gs.addErrorMessage(
+            'ECO: that state change was reverted. ' +
+                reason +
+                ' Use the orchestration UI actions, or ask an ECO administrator.'
+        )
+
+        gs.info(
+            '[ECO] ' +
+                number +
+                ' manual state edit BLOCKED ' +
+                from +
+                ' -> ' +
+                target +
+                ' for ' +
+                gs.getUserName() +
+                ': ' +
+                reason
+        )
+
+        try {
+            new x_2338160_enterp_0.EcoAudit().log(orchId, 'transition_blocked', 'Manual state edit blocked: ' + reason, {
+                fromState: from,
+                toState: target,
+                source: 'form',
+                actor: gs.getUserID(),
+                relatedTable: 'x_2338160_enterp_0_orch',
+                relatedRecord: orchId,
+                payload: { attempted_state: target, reverted_to: from, reason: reason },
+            })
+        } catch (eAudit) {
+            gs.error('[ECO] ' + number + ' could not audit the blocked state edit: ' + eAudit)
+        }
+    } catch (e) {
+        gs.error('[ECO] ECO Guard Orch State Edit failed (update allowed to continue): ' + e)
+    }
+})(current, previous)
+]]></script>
+        <sys_class_name>sys_script</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:54</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>5218d2b0a112448fb96c19f656997deb</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>ECO Guard Orch State Edit</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_5218d2b0a112448fb96c19f656997deb</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:54</sys_updated_on>
+        <template/>
+        <when>before</when>
+    </sys_script>
+    <sys_translated_text action="delete_multiple" query="documentkey=5218d2b0a112448fb96c19f656997deb"/>
+</record_update>

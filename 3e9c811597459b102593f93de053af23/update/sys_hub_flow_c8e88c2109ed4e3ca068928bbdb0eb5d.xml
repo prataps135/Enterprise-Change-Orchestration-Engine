@@ -1,0 +1,1184 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_hub_flow">
+    <sys_hub_flow action="INSERT_OR_UPDATE">
+        <access>public</access>
+        <acls/>
+        <active>false</active>
+        <allow_high_security_roles>false</allow_high_security_roles>
+        <annotation/>
+        <attributes>timeFromCreateToActivate=27000</attributes>
+        <authored_on_release_version/>
+        <callable_by_client_api>false</callable_by_client_api>
+        <category display_value="">change_management</category>
+        <copied_from/>
+        <copied_from_name/>
+        <description>Starts and runs the ECO orchestration for a change request, returning the orchestration sys_id and its resulting state. EcoEngine.start() is idempotent, so invoking this subflow repeatedly for the same change re-uses the existing orchestration.</description>
+        <display_name_after_preview/>
+        <flow_priority>MEDIUM</flow_priority>
+        <generation_source>fluent</generation_source>
+        <internal_name>eco_orchestrate_change</internal_name>
+        <label_cache>[{"name":"subflow.change","label":"Input➛Change","type":"reference","base_type":"reference","usedInstances":{"b5c4fc71-9edd-4892-bdf0-0cab1f1c98ae":["change"],"3ea8fc63-629d-4239-a3af-c78ca5cd5f33":["conditions"]},"attributes":{},"reference_table":null,"reference_display":null},{"name":"subflow.source","label":"Input➛Source","type":"string","base_type":"string","usedInstances":{"b5c4fc71-9edd-4892-bdf0-0cab1f1c98ae":["source"]},"attributes":{},"reference_table":null,"reference_display":null},{"name":"3ea8fc63-629d-4239-a3af-c78ca5cd5f33.Record","label":"3ea8fc63-629d-4239-a3af-c78ca5cd5f33➛Record","type":"reference","base_type":"reference","usedInstances":{"b3d11168-4dab-4cb7-b0dc-8d2b1ff7ed97":["orchestration"]},"attributes":{}},{"name":"3ea8fc63-629d-4239-a3af-c78ca5cd5f33.Record.state","label":"3ea8fc63-629d-4239-a3af-c78ca5cd5f33➛Record➛state","type":"string","base_type":"string","usedInstances":{"b3d11168-4dab-4cb7-b0dc-8d2b1ff7ed97":["state"]},"attributes":{}}]</label_cache>
+        <master_snapshot>52e139dd97499b102593f93de053afcf</master_snapshot>
+        <master_snapshot_digest/>
+        <name>ECO Orchestrate Change</name>
+        <natlang/>
+        <outputs/>
+        <pre_compiled>false</pre_compiled>
+        <remote_trigger_id/>
+        <run_as>system</run_as>
+        <run_with_roles/>
+        <sc_callable>false</sc_callable>
+        <show_draft_actions>false</show_draft_actions>
+        <show_triggered_flows>false</show_triggered_flows>
+        <status>draft</status>
+        <substatus/>
+        <sys_class_name>sys_hub_flow</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:52</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>c8e88c2109ed4e3ca068928bbdb0eb5d</sys_id>
+        <sys_mod_count>2</sys_mod_count>
+        <sys_name>ECO Orchestrate Change</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_hub_flow_c8e88c2109ed4e3ca068928bbdb0eb5d</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:21</sys_updated_on>
+        <type>subflow</type>
+        <updation_source/>
+        <version>2</version>
+        <version_record/>
+    </sys_hub_flow>
+    <sys_translated_text action="delete_multiple" query="documentkey=c8e88c2109ed4e3ca068928bbdb0eb5d"/>
+    <sys_variable_value action="delete_multiple" query="document_key=c8e88c2109ed4e3ca068928bbdb0eb5d"/>
+    <sys_hub_flow_stage action="delete_multiple" query="flow=c8e88c2109ed4e3ca068928bbdb0eb5d"/>
+    <sys_flow_cat_variable_model action="delete_multiple" query="id=c8e88c2109ed4e3ca068928bbdb0eb5d"/>
+    <sys_hub_flow_input action="delete_multiple" query="model=c8e88c2109ed4e3ca068928bbdb0eb5d^sys_idNOT IN3d6ae4f6f9b34af1bfaedbedd8024703,5c66b74e4f064ec695d2fea30576d436"/>
+    <sys_hub_flow_input action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <array>false</array>
+        <array_denormalized>false</array_denormalized>
+        <attributes/>
+        <audit>false</audit>
+        <calculation><![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]></calculation>
+        <choice/>
+        <choice_field/>
+        <choice_table/>
+        <column_label/>
+        <comments/>
+        <create_roles/>
+        <default_value/>
+        <defaultsort/>
+        <delete_roles/>
+        <dependent/>
+        <dependent_on_field/>
+        <display>false</display>
+        <dynamic_creation>false</dynamic_creation>
+        <dynamic_creation_script/>
+        <dynamic_default_value/>
+        <dynamic_ref_qual/>
+        <element>change</element>
+        <element_reference>false</element_reference>
+        <foreign_database/>
+        <formula/>
+        <function_definition/>
+        <function_field>false</function_field>
+        <help/>
+        <hint>The change request to orchestrate.</hint>
+        <internal_type display_value="Reference">reference</internal_type>
+        <label>Change</label>
+        <mandatory>true</mandatory>
+        <max_length>32</max_length>
+        <model display_value="ECO Orchestrate Change">c8e88c2109ed4e3ca068928bbdb0eb5d</model>
+        <model_id>c8e88c2109ed4e3ca068928bbdb0eb5d</model_id>
+        <model_table>sys_hub_flow</model_table>
+        <name>var__m_sys_hub_flow_input_c8e88c2109ed4e3ca068928bbdb0eb5d</name>
+        <next_element/>
+        <order>1</order>
+        <primary>false</primary>
+        <read_only>false</read_only>
+        <read_only_option/>
+        <read_roles/>
+        <reference display_value="" name="change_request">change_request</reference>
+        <reference_cascade_rule/>
+        <reference_floats>false</reference_floats>
+        <reference_key/>
+        <reference_qual/>
+        <reference_qual_condition/>
+        <reference_type/>
+        <sizeclass/>
+        <spell_check>false</spell_check>
+        <staged>false</staged>
+        <sys_class_name>sys_hub_flow_input</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:52</sys_created_on>
+        <sys_id>3d6ae4f6f9b34af1bfaedbedd8024703</sys_id>
+        <sys_mod_count>1</sys_mod_count>
+        <sys_name/>
+        <sys_package/>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name/>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:18</sys_updated_on>
+        <table_reference>false</table_reference>
+        <text_index>false</text_index>
+        <unique>false</unique>
+        <use_dependent_field>false</use_dependent_field>
+        <use_dynamic_default>false</use_dynamic_default>
+        <use_reference_qualifier>simple</use_reference_qualifier>
+        <virtual>false</virtual>
+        <virtual_type>script</virtual_type>
+        <widget/>
+        <write_roles/>
+        <xml_view>false</xml_view>
+    </sys_hub_flow_input>
+    <sys_hub_action_input_action_instance action="delete_multiple" query="action_input=3d6ae4f6f9b34af1bfaedbedd8024703"/>
+    <sys_hub_flow_input action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <array>false</array>
+        <array_denormalized>false</array_denormalized>
+        <attributes/>
+        <audit>false</audit>
+        <calculation><![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]></calculation>
+        <choice/>
+        <choice_field/>
+        <choice_table/>
+        <column_label/>
+        <comments/>
+        <create_roles/>
+        <default_value>subflow</default_value>
+        <defaultsort/>
+        <delete_roles/>
+        <dependent/>
+        <dependent_on_field/>
+        <display>false</display>
+        <dynamic_creation>false</dynamic_creation>
+        <dynamic_creation_script/>
+        <dynamic_default_value/>
+        <dynamic_ref_qual/>
+        <element>source</element>
+        <element_reference>false</element_reference>
+        <foreign_database/>
+        <formula/>
+        <function_definition/>
+        <function_field>false</function_field>
+        <help/>
+        <hint>Audit source recorded against every transition this run performs.</hint>
+        <internal_type display_value="String">string</internal_type>
+        <label>Source</label>
+        <mandatory>false</mandatory>
+        <max_length>40</max_length>
+        <model display_value="ECO Orchestrate Change">c8e88c2109ed4e3ca068928bbdb0eb5d</model>
+        <model_id>c8e88c2109ed4e3ca068928bbdb0eb5d</model_id>
+        <model_table>sys_hub_flow</model_table>
+        <name>var__m_sys_hub_flow_input_c8e88c2109ed4e3ca068928bbdb0eb5d</name>
+        <next_element/>
+        <order>2</order>
+        <primary>false</primary>
+        <read_only>false</read_only>
+        <read_only_option/>
+        <read_roles/>
+        <reference/>
+        <reference_cascade_rule/>
+        <reference_floats>false</reference_floats>
+        <reference_key/>
+        <reference_qual/>
+        <reference_qual_condition/>
+        <reference_type/>
+        <sizeclass/>
+        <spell_check>false</spell_check>
+        <staged>false</staged>
+        <sys_class_name>sys_hub_flow_input</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:52</sys_created_on>
+        <sys_id>5c66b74e4f064ec695d2fea30576d436</sys_id>
+        <sys_mod_count>2</sys_mod_count>
+        <sys_name/>
+        <sys_package/>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name/>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:18</sys_updated_on>
+        <table_reference>false</table_reference>
+        <text_index>false</text_index>
+        <unique>false</unique>
+        <use_dependent_field>false</use_dependent_field>
+        <use_dynamic_default>false</use_dynamic_default>
+        <use_reference_qualifier>simple</use_reference_qualifier>
+        <virtual>false</virtual>
+        <virtual_type>script</virtual_type>
+        <widget/>
+        <write_roles/>
+        <xml_view>false</xml_view>
+    </sys_hub_flow_input>
+    <sys_hub_action_input_action_instance action="delete_multiple" query="action_input=5c66b74e4f064ec695d2fea30576d436"/>
+    <sys_hub_flow_output action="delete_multiple" query="model=c8e88c2109ed4e3ca068928bbdb0eb5d^sys_idNOT IN43d15cae6f1d4d75af7a4e2c5ac39662,7d1cc44326ad4a41af2036b40943970e"/>
+    <sys_hub_flow_output action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <array>false</array>
+        <array_denormalized>false</array_denormalized>
+        <attributes/>
+        <audit>false</audit>
+        <calculation><![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]></calculation>
+        <choice/>
+        <choice_field/>
+        <choice_table/>
+        <column_label/>
+        <comments/>
+        <create_roles/>
+        <default_value/>
+        <defaultsort/>
+        <delete_roles/>
+        <dependent/>
+        <dependent_on_field/>
+        <display>false</display>
+        <dynamic_creation>false</dynamic_creation>
+        <dynamic_creation_script/>
+        <dynamic_default_value/>
+        <dynamic_ref_qual/>
+        <element>orchestration</element>
+        <element_reference>false</element_reference>
+        <foreign_database/>
+        <formula/>
+        <function_definition/>
+        <function_field>false</function_field>
+        <help/>
+        <hint>sys_id of the ECO orchestration record.</hint>
+        <internal_link/>
+        <internal_type display_value="String">string</internal_type>
+        <label>Orchestration</label>
+        <mandatory>false</mandatory>
+        <max_length>32</max_length>
+        <model display_value="ECO Orchestrate Change">c8e88c2109ed4e3ca068928bbdb0eb5d</model>
+        <model_id>c8e88c2109ed4e3ca068928bbdb0eb5d</model_id>
+        <model_table>sys_hub_flow</model_table>
+        <name>var__m_sys_hub_flow_output_c8e88c2109ed4e3ca068928bbdb0eb5d</name>
+        <next_element/>
+        <order>1</order>
+        <primary>false</primary>
+        <read_only>false</read_only>
+        <read_only_option/>
+        <read_roles/>
+        <reference/>
+        <reference_cascade_rule/>
+        <reference_floats>false</reference_floats>
+        <reference_key/>
+        <reference_qual/>
+        <reference_qual_condition/>
+        <reference_type/>
+        <sizeclass/>
+        <spell_check>false</spell_check>
+        <staged>false</staged>
+        <sys_class_name>sys_hub_flow_output</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:52</sys_created_on>
+        <sys_id>43d15cae6f1d4d75af7a4e2c5ac39662</sys_id>
+        <sys_mod_count>1</sys_mod_count>
+        <sys_name/>
+        <sys_package/>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name/>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:18</sys_updated_on>
+        <table_reference>false</table_reference>
+        <text_index>false</text_index>
+        <unique>false</unique>
+        <use_dependent_field>false</use_dependent_field>
+        <use_dynamic_default>false</use_dynamic_default>
+        <use_reference_qualifier>simple</use_reference_qualifier>
+        <virtual>false</virtual>
+        <virtual_type>script</virtual_type>
+        <widget/>
+        <write_roles/>
+        <xml_view>false</xml_view>
+    </sys_hub_flow_output>
+    <sys_hub_action_input_action_instance action="delete_multiple" query="action_input=43d15cae6f1d4d75af7a4e2c5ac39662"/>
+    <sys_hub_flow_output action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <array>false</array>
+        <array_denormalized>false</array_denormalized>
+        <attributes/>
+        <audit>false</audit>
+        <calculation><![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]></calculation>
+        <choice/>
+        <choice_field/>
+        <choice_table/>
+        <column_label/>
+        <comments/>
+        <create_roles/>
+        <default_value/>
+        <defaultsort/>
+        <delete_roles/>
+        <dependent/>
+        <dependent_on_field/>
+        <display>false</display>
+        <dynamic_creation>false</dynamic_creation>
+        <dynamic_creation_script/>
+        <dynamic_default_value/>
+        <dynamic_ref_qual/>
+        <element>state</element>
+        <element_reference>false</element_reference>
+        <foreign_database/>
+        <formula/>
+        <function_definition/>
+        <function_field>false</function_field>
+        <help/>
+        <hint>Orchestration state after the engine run settled.</hint>
+        <internal_link/>
+        <internal_type display_value="String">string</internal_type>
+        <label>State</label>
+        <mandatory>false</mandatory>
+        <max_length>40</max_length>
+        <model display_value="ECO Orchestrate Change">c8e88c2109ed4e3ca068928bbdb0eb5d</model>
+        <model_id>c8e88c2109ed4e3ca068928bbdb0eb5d</model_id>
+        <model_table>sys_hub_flow</model_table>
+        <name>var__m_sys_hub_flow_output_c8e88c2109ed4e3ca068928bbdb0eb5d</name>
+        <next_element/>
+        <order>2</order>
+        <primary>false</primary>
+        <read_only>false</read_only>
+        <read_only_option/>
+        <read_roles/>
+        <reference/>
+        <reference_cascade_rule/>
+        <reference_floats>false</reference_floats>
+        <reference_key/>
+        <reference_qual/>
+        <reference_qual_condition/>
+        <reference_type/>
+        <sizeclass/>
+        <spell_check>false</spell_check>
+        <staged>false</staged>
+        <sys_class_name>sys_hub_flow_output</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:52</sys_created_on>
+        <sys_id>7d1cc44326ad4a41af2036b40943970e</sys_id>
+        <sys_mod_count>1</sys_mod_count>
+        <sys_name/>
+        <sys_package/>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name/>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:18</sys_updated_on>
+        <table_reference>false</table_reference>
+        <text_index>false</text_index>
+        <unique>false</unique>
+        <use_dependent_field>false</use_dependent_field>
+        <use_dynamic_default>false</use_dynamic_default>
+        <use_reference_qualifier>simple</use_reference_qualifier>
+        <virtual>false</virtual>
+        <virtual_type>script</virtual_type>
+        <widget/>
+        <write_roles/>
+        <xml_view>false</xml_view>
+    </sys_hub_flow_output>
+    <sys_hub_action_input_action_instance action="delete_multiple" query="action_input=7d1cc44326ad4a41af2036b40943970e"/>
+    <sys_hub_alias_mapping action="delete_multiple" query="source_id=c8e88c2109ed4e3ca068928bbdb0eb5d"/>
+    <sys_hub_trigger_instance_v2 action="delete_multiple" query="flow=c8e88c2109ed4e3ca068928bbdb0eb5d"/>
+    <sys_hub_action_instance_v2 action="delete_multiple" query="flow=c8e88c2109ed4e3ca068928bbdb0eb5d^sys_idNOT IN3ea8fc63629d4239a3afc78ca5cd5f33,b5c4fc719edd4892bdf00cab1f1c98ae"/>
+    <sys_hub_action_instance_v2 action="INSERT_OR_UPDATE">
+        <action_type display_value="Look Up Record">9d09f99587003300663ca1bb36cb0ba3</action_type>
+        <action_type_parent display_value="">9d09f99587003300663ca1bb36cb0ba3</action_type_parent>
+        <attributes/>
+        <comment>Look up the orchestration</comment>
+        <compiled_snapshot/>
+        <display_text/>
+        <flow display_value="ECO Orchestrate Change">c8e88c2109ed4e3ca068928bbdb0eb5d</flow>
+        <generation_source/>
+        <order>2</order>
+        <parent_ui_id/>
+        <sys_class_name>sys_hub_action_instance_v2</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:52</sys_created_on>
+        <sys_id>3ea8fc63629d4239a3afc78ca5cd5f33</sys_id>
+        <sys_mod_count>1</sys_mod_count>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:19</sys_updated_on>
+        <ui_id>3ea8fc63-629d-4239-a3af-c78ca5cd5f33</ui_id>
+        <updation_source/>
+        <values>H4sIAAAAAAAAA52SQUvEQAyF/0vORVYXRAoe1N2zsIIgoiE7Te3AdGZI0tVS+t/FVdZCFVavL4+874U8DhCpZShBkxhanxkK2FHoDhqpgwIqrzlQfz+fqBOf7cqZ3zGUNQXlAjIJtWwsUA6w31qCa5J3DONYHEJdipU3n6JOUl1D8YUvh0G7bR3S68mnMI7Pt5vVenP9sFrf3Wiv6ITJuMIU54D/W3J8l2/waR+jbZge8A3PlsuL0/MFcjSWjAtM4po57u/Go5H22bgHmSL5GtsumM+BUdglqRRJGOvUxQrJfZSYEHfKWHtR+zLPUX9w/P0Fnt4BvotWSXkCAAA=</values>
+    </sys_hub_action_instance_v2>
+    <sys_hub_alias_mapping action="delete_multiple" query="source_id=3ea8fc63629d4239a3afc78ca5cd5f33"/>
+    <sys_hub_action_instance_v2 action="INSERT_OR_UPDATE">
+        <action_type display_value="ECO Run Engine">1b01e31eae82486abd961632fe590244</action_type>
+        <action_type_parent display_value="ECO Run Engine">1b01e31eae82486abd961632fe590244</action_type_parent>
+        <attributes/>
+        <comment>Start and run the ECO engine</comment>
+        <compiled_snapshot/>
+        <display_text/>
+        <flow display_value="ECO Orchestrate Change">c8e88c2109ed4e3ca068928bbdb0eb5d</flow>
+        <generation_source/>
+        <order>1</order>
+        <parent_ui_id/>
+        <sys_class_name>sys_hub_action_instance_v2</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:52</sys_created_on>
+        <sys_id>b5c4fc719edd4892bdf00cab1f1c98ae</sys_id>
+        <sys_mod_count>1</sys_mod_count>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:19</sys_updated_on>
+        <ui_id>b5c4fc71-9edd-4892-bdf0-0cab1f1c98ae</ui_id>
+        <updation_source/>
+        <values>H4sIAAAAAAAAA42OQQrCMBBF7/LXwQNk5yXciIsxTmsgTcNMUilh7i6lIC6kuP3vfXjXjkwTwyM8KY8Mh4VS24betd2HNL9OOzKDwyNqSbRejhwNEks9hxoXhh8oKTsUEpq4ssB31LVsb+GBhXNgmLlPiM5Nwu+QHR2HfDl/h2iVmEeY3d6AgKZbEAEAAA==</values>
+    </sys_hub_action_instance_v2>
+    <sys_hub_alias_mapping action="delete_multiple" query="source_id=b5c4fc719edd4892bdf00cab1f1c98ae"/>
+    <sys_hub_sub_flow_instance_v2 action="delete_multiple" query="flow=c8e88c2109ed4e3ca068928bbdb0eb5d"/>
+    <sys_hub_flow_logic_instance_v2 action="delete_multiple" query="flow=c8e88c2109ed4e3ca068928bbdb0eb5d^sys_idNOT INb3d111684dab4cb7b0dc8d2b1ff7ed97"/>
+    <sys_hub_flow_logic_instance_v2 action="INSERT_OR_UPDATE">
+        <attributes/>
+        <block display_value="">8ee139dd97499b102593f93de053af7f</block>
+        <comment>Return the orchestration and its settled state</comment>
+        <connected_to/>
+        <decision_table/>
+        <display_text/>
+        <flow display_value="ECO Orchestrate Change">c8e88c2109ed4e3ca068928bbdb0eb5d</flow>
+        <flow_variables_assigned/>
+        <generation_source/>
+        <logic_definition display_value="Assign Subflow Outputs">df4e1945c3e232002841b63b12d3ae3e</logic_definition>
+        <order>3</order>
+        <outputs_assigned>orchestration,state</outputs_assigned>
+        <parent_ui_id/>
+        <sys_class_name>sys_hub_flow_logic_instance_v2</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:52</sys_created_on>
+        <sys_id>b3d111684dab4cb7b0dc8d2b1ff7ed97</sys_id>
+        <sys_mod_count>2</sys_mod_count>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:19</sys_updated_on>
+        <ui_id>b3d11168-4dab-4cb7-b0dc-8d2b1ff7ed97</ui_id>
+        <updation_source/>
+        <values>H4sIAAAAAAAAA6WRPWsDMQyG/4tmX4a4+botY9cQupQMqiw3oj77sH0Jwfi/B7elHHRquolHvC96UIEw5XHK6Rj2Kcm7h/61gBjoARR4HBh6CJHOnHLELMGDggu6qfFSNOPW0lp36+XOdE9LvetQo+1osyVckVlZrRcHphBNraDASBod3l4eLqCzOBO5nXlSMGLEgTNH6EtVkCjKmPeU5cLQW3SJq/plkzJmftRi8Zn+t8us5s9Gp3Z6FHxznL5ChkmSBH9s7Nm3d34vbh4HoTm6hvhhXbjOmfzM9Q6/bAcZEAIAAA==</values>
+        <workflow_reference/>
+    </sys_hub_flow_logic_instance_v2>
+    <sys_hub_pill_compound action="delete_multiple" query="attached_to=c8e88c2109ed4e3ca068928bbdb0eb5d"/>
+    <sys_hub_flow_variable action="delete_multiple" query="model=c8e88c2109ed4e3ca068928bbdb0eb5d"/>
+    <sys_choice action="delete_multiple" query="name=var__m_sys_hub_flow_variable_c8e88c2109ed4e3ca068928bbdb0eb5d"/>
+    <sys_documentation action="INSERT_OR_UPDATE">
+        <element>source</element>
+        <help/>
+        <hint>Audit source recorded against every transition this run performs.</hint>
+        <label>Source</label>
+        <language>en</language>
+        <name>var__m_sys_hub_flow_input_c8e88c2109ed4e3ca068928bbdb0eb5d</name>
+        <plural>Sources</plural>
+        <sys_class_name>sys_documentation</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:52</sys_created_on>
+        <sys_id>5973a0dbde0f4dd7afc03bcd6e981a26</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_documentation_var__m_sys_hub_flow_input_c8e88c2109ed4e3ca068928bbdb0eb5d_source_en</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:52</sys_updated_on>
+        <url/>
+        <url_target/>
+    </sys_documentation>
+    <sys_documentation action="INSERT_OR_UPDATE">
+        <element>change</element>
+        <help/>
+        <hint>The change request to orchestrate.</hint>
+        <label>Change</label>
+        <language>en</language>
+        <name>var__m_sys_hub_flow_input_c8e88c2109ed4e3ca068928bbdb0eb5d</name>
+        <plural>Changes</plural>
+        <sys_class_name>sys_documentation</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:52</sys_created_on>
+        <sys_id>de598c420a4d435685160b4288e529ca</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_documentation_var__m_sys_hub_flow_input_c8e88c2109ed4e3ca068928bbdb0eb5d_change_en</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:52</sys_updated_on>
+        <url/>
+        <url_target/>
+    </sys_documentation>
+    <sys_choice action="delete_multiple" query="name=var__m_sys_hub_flow_input_c8e88c2109ed4e3ca068928bbdb0eb5d"/>
+    <sys_documentation action="INSERT_OR_UPDATE">
+        <element>orchestration</element>
+        <help/>
+        <hint>sys_id of the ECO orchestration record.</hint>
+        <label>Orchestration</label>
+        <language>en</language>
+        <name>var__m_sys_hub_flow_output_c8e88c2109ed4e3ca068928bbdb0eb5d</name>
+        <plural>Orchestrations</plural>
+        <sys_class_name>sys_documentation</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:52</sys_created_on>
+        <sys_id>0c7a97ce1a4d42c1960573010d94321c</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_documentation_var__m_sys_hub_flow_output_c8e88c2109ed4e3ca068928bbdb0eb5d_orchestration_en</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:52</sys_updated_on>
+        <url/>
+        <url_target/>
+    </sys_documentation>
+    <sys_documentation action="INSERT_OR_UPDATE">
+        <element>state</element>
+        <help/>
+        <hint>Orchestration state after the engine run settled.</hint>
+        <label>State</label>
+        <language>en</language>
+        <name>var__m_sys_hub_flow_output_c8e88c2109ed4e3ca068928bbdb0eb5d</name>
+        <plural>States</plural>
+        <sys_class_name>sys_documentation</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:52</sys_created_on>
+        <sys_id>4dffb1ca9ff14f6aa9d9aca5505ef12c</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_documentation_var__m_sys_hub_flow_output_c8e88c2109ed4e3ca068928bbdb0eb5d_state_en</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:52</sys_updated_on>
+        <url/>
+        <url_target/>
+    </sys_documentation>
+    <sys_choice action="delete_multiple" query="name=var__m_sys_hub_flow_output_c8e88c2109ed4e3ca068928bbdb0eb5d"/>
+    <sys_hub_flow_snapshot action="INSERT_OR_UPDATE">
+        <access>public</access>
+        <acls/>
+        <active>true</active>
+        <allow_high_security_roles>false</allow_high_security_roles>
+        <annotation/>
+        <attributes/>
+        <authored_on_release_version>-1</authored_on_release_version>
+        <callable_by_client_api>false</callable_by_client_api>
+        <category display_value="">change_management</category>
+        <copied_from/>
+        <copied_from_name/>
+        <description>Starts and runs the ECO orchestration for a change request, returning the orchestration sys_id and its resulting state. EcoEngine.start() is idempotent, so invoking this subflow repeatedly for the same change re-uses the existing orchestration.</description>
+        <flow_priority>MEDIUM</flow_priority>
+        <internal_name>eco_orchestrate_change</internal_name>
+        <label_cache>[{"name":"subflow.change","label":"Input➛Change","type":"reference","base_type":"reference","usedInstances":{"b5c4fc71-9edd-4892-bdf0-0cab1f1c98ae":["change"],"3ea8fc63-629d-4239-a3af-c78ca5cd5f33":["conditions"]},"attributes":{}},{"name":"subflow.source","label":"Input➛Source","type":"string","base_type":"string","usedInstances":{"b5c4fc71-9edd-4892-bdf0-0cab1f1c98ae":["source"]},"attributes":{}},{"name":"3ea8fc63-629d-4239-a3af-c78ca5cd5f33.Record","label":"3ea8fc63-629d-4239-a3af-c78ca5cd5f33➛Record","type":"reference","base_type":"reference","usedInstances":{"b3d11168-4dab-4cb7-b0dc-8d2b1ff7ed97":["orchestration"]},"attributes":{}},{"name":"3ea8fc63-629d-4239-a3af-c78ca5cd5f33.Record.state","label":"3ea8fc63-629d-4239-a3af-c78ca5cd5f33➛Record➛state","type":"string","base_type":"string","usedInstances":{"b3d11168-4dab-4cb7-b0dc-8d2b1ff7ed97":["state"]},"attributes":{}}]</label_cache>
+        <master>true</master>
+        <name>ECO Orchestrate Change</name>
+        <natlang/>
+        <outputs/>
+        <parent_flow display_value="ECO Orchestrate Change">c8e88c2109ed4e3ca068928bbdb0eb5d</parent_flow>
+        <remote_trigger_id/>
+        <run_as>system</run_as>
+        <run_with_roles/>
+        <sc_callable>false</sc_callable>
+        <status>published</status>
+        <sys_class_name>sys_hub_flow_snapshot</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:19</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>52e139dd97499b102593f93de053afcf</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name/>
+        <sys_overrides/>
+        <sys_package/>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name/>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:19</sys_updated_on>
+        <type>subflow</type>
+        <version>2</version>
+    </sys_hub_flow_snapshot>
+    <sys_translated_text action="delete_multiple" query="documentkey=52e139dd97499b102593f93de053afcf"/>
+    <sys_variable_value action="delete_multiple" query="document_key=52e139dd97499b102593f93de053afcf"/>
+    <sys_element_mapping action="delete_multiple" query="table=var__m_sys_hub_flow_output_52e139dd97499b102593f93de053afcf^id=52e139dd97499b102593f93de053afcf"/>
+    <sys_hub_flow_stage action="delete_multiple" query="flow=52e139dd97499b102593f93de053afcf"/>
+    <sys_flow_cat_variable_model action="delete_multiple" query="id=52e139dd97499b102593f93de053afcf^sys_idNOT IN12e139dd97499b102593f93de053afd1"/>
+    <sys_flow_cat_variable_model action="INSERT_OR_UPDATE">
+        <id>52e139dd97499b102593f93de053afcf</id>
+        <name>ECO Orchestrate Change</name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:19</sys_created_on>
+        <sys_id>12e139dd97499b102593f93de053afd1</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_scope/>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:19</sys_updated_on>
+    </sys_flow_cat_variable_model>
+    <sys_flow_cat_variable action="delete_multiple" query="flow_catalog_model=12e139dd97499b102593f93de053afd1"/>
+    <sys_hub_flow_input action="delete_multiple" query="model=52e139dd97499b102593f93de053afcf^sys_idNOT IN1ae139dd97499b102593f93de053afd3,dee179dd97499b102593f93de053af09"/>
+    <sys_hub_flow_input action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <array>false</array>
+        <array_denormalized>false</array_denormalized>
+        <attributes>element_mapping_provider=com.glide.flow_design.action.data.FlowDesignVariableMapper,uiType=reference</attributes>
+        <audit>false</audit>
+        <calculation><![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]></calculation>
+        <choice/>
+        <choice_field/>
+        <choice_table/>
+        <column_label/>
+        <comments/>
+        <create_roles/>
+        <default_value/>
+        <defaultsort/>
+        <delete_roles/>
+        <dependent/>
+        <dependent_on_field/>
+        <display>false</display>
+        <dynamic_creation>false</dynamic_creation>
+        <dynamic_creation_script/>
+        <dynamic_default_value/>
+        <dynamic_ref_qual/>
+        <element>change</element>
+        <element_reference>false</element_reference>
+        <foreign_database/>
+        <formula/>
+        <function_definition/>
+        <function_field>false</function_field>
+        <help/>
+        <hint/>
+        <internal_type display_value="Reference">reference</internal_type>
+        <label>Change</label>
+        <mandatory>true</mandatory>
+        <max_length>32</max_length>
+        <model display_value="ECO Orchestrate Change">52e139dd97499b102593f93de053afcf</model>
+        <model_id>52e139dd97499b102593f93de053afcf</model_id>
+        <model_table>sys_hub_flow_snapshot</model_table>
+        <name>var__m_sys_hub_flow_input_52e139dd97499b102593f93de053afcf</name>
+        <next_element/>
+        <order>1</order>
+        <primary>false</primary>
+        <read_only>false</read_only>
+        <read_only_option/>
+        <read_roles/>
+        <reference display_value="" name="change_request">change_request</reference>
+        <reference_cascade_rule/>
+        <reference_floats>false</reference_floats>
+        <reference_key/>
+        <reference_qual/>
+        <reference_qual_condition/>
+        <reference_type/>
+        <sizeclass/>
+        <spell_check>false</spell_check>
+        <staged>false</staged>
+        <sys_class_name>sys_hub_flow_input</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:19</sys_created_on>
+        <sys_id>1ae139dd97499b102593f93de053afd3</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name/>
+        <sys_package/>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name/>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:19</sys_updated_on>
+        <table_reference>false</table_reference>
+        <text_index>false</text_index>
+        <unique>false</unique>
+        <use_dependent_field>false</use_dependent_field>
+        <use_dynamic_default>false</use_dynamic_default>
+        <use_reference_qualifier>simple</use_reference_qualifier>
+        <virtual>false</virtual>
+        <virtual_type>script</virtual_type>
+        <widget/>
+        <write_roles/>
+        <xml_view>false</xml_view>
+    </sys_hub_flow_input>
+    <sys_hub_action_input_action_instance action="delete_multiple" query="action_input=1ae139dd97499b102593f93de053afd3"/>
+    <sys_hub_flow_input action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <array>false</array>
+        <array_denormalized>false</array_denormalized>
+        <attributes>element_mapping_provider=com.glide.flow_design.action.data.FlowDesignVariableMapper,uiType=string</attributes>
+        <audit>false</audit>
+        <calculation><![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]></calculation>
+        <choice/>
+        <choice_field/>
+        <choice_table/>
+        <column_label/>
+        <comments/>
+        <create_roles/>
+        <default_value>subflow</default_value>
+        <defaultsort/>
+        <delete_roles/>
+        <dependent/>
+        <dependent_on_field/>
+        <display>false</display>
+        <dynamic_creation>false</dynamic_creation>
+        <dynamic_creation_script/>
+        <dynamic_default_value/>
+        <dynamic_ref_qual/>
+        <element>source</element>
+        <element_reference>false</element_reference>
+        <foreign_database/>
+        <formula/>
+        <function_definition/>
+        <function_field>false</function_field>
+        <help/>
+        <hint/>
+        <internal_type display_value="String">string</internal_type>
+        <label>Source</label>
+        <mandatory>false</mandatory>
+        <max_length>40</max_length>
+        <model display_value="ECO Orchestrate Change">52e139dd97499b102593f93de053afcf</model>
+        <model_id>52e139dd97499b102593f93de053afcf</model_id>
+        <model_table>sys_hub_flow_snapshot</model_table>
+        <name>var__m_sys_hub_flow_input_52e139dd97499b102593f93de053afcf</name>
+        <next_element/>
+        <order>2</order>
+        <primary>false</primary>
+        <read_only>false</read_only>
+        <read_only_option/>
+        <read_roles/>
+        <reference/>
+        <reference_cascade_rule/>
+        <reference_floats>false</reference_floats>
+        <reference_key/>
+        <reference_qual/>
+        <reference_qual_condition/>
+        <reference_type/>
+        <sizeclass/>
+        <spell_check>false</spell_check>
+        <staged>false</staged>
+        <sys_class_name>sys_hub_flow_input</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:20</sys_created_on>
+        <sys_id>dee179dd97499b102593f93de053af09</sys_id>
+        <sys_mod_count>1</sys_mod_count>
+        <sys_name/>
+        <sys_package/>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name/>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:20</sys_updated_on>
+        <table_reference>false</table_reference>
+        <text_index>false</text_index>
+        <unique>false</unique>
+        <use_dependent_field>false</use_dependent_field>
+        <use_dynamic_default>false</use_dynamic_default>
+        <use_reference_qualifier>simple</use_reference_qualifier>
+        <virtual>false</virtual>
+        <virtual_type>script</virtual_type>
+        <widget/>
+        <write_roles/>
+        <xml_view>false</xml_view>
+    </sys_hub_flow_input>
+    <sys_hub_action_input_action_instance action="delete_multiple" query="action_input=dee179dd97499b102593f93de053af09"/>
+    <sys_hub_flow_output action="delete_multiple" query="model=52e139dd97499b102593f93de053afcf^sys_idNOT IN56e179dd97499b102593f93de053af1e,eae179dd97499b102593f93de053af2a"/>
+    <sys_hub_flow_output action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <array>false</array>
+        <array_denormalized>false</array_denormalized>
+        <attributes>element_mapping_provider=com.glide.flow_design.action.data.FlowDesignVariableMapper,uiType=string</attributes>
+        <audit>false</audit>
+        <calculation><![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]></calculation>
+        <choice/>
+        <choice_field/>
+        <choice_table/>
+        <column_label/>
+        <comments/>
+        <create_roles/>
+        <default_value/>
+        <defaultsort/>
+        <delete_roles/>
+        <dependent/>
+        <dependent_on_field/>
+        <display>false</display>
+        <dynamic_creation>false</dynamic_creation>
+        <dynamic_creation_script/>
+        <dynamic_default_value/>
+        <dynamic_ref_qual/>
+        <element>orchestration</element>
+        <element_reference>false</element_reference>
+        <foreign_database/>
+        <formula/>
+        <function_definition/>
+        <function_field>false</function_field>
+        <help/>
+        <hint/>
+        <internal_link/>
+        <internal_type display_value="String">string</internal_type>
+        <label>Orchestration</label>
+        <mandatory>false</mandatory>
+        <max_length>32</max_length>
+        <model display_value="ECO Orchestrate Change">52e139dd97499b102593f93de053afcf</model>
+        <model_id>52e139dd97499b102593f93de053afcf</model_id>
+        <model_table>sys_hub_flow_snapshot</model_table>
+        <name>var__m_sys_hub_flow_output_52e139dd97499b102593f93de053afcf</name>
+        <next_element/>
+        <order>1</order>
+        <primary>false</primary>
+        <read_only>false</read_only>
+        <read_only_option/>
+        <read_roles/>
+        <reference/>
+        <reference_cascade_rule/>
+        <reference_floats>false</reference_floats>
+        <reference_key/>
+        <reference_qual/>
+        <reference_qual_condition/>
+        <reference_type/>
+        <sizeclass/>
+        <spell_check>false</spell_check>
+        <staged>false</staged>
+        <sys_class_name>sys_hub_flow_output</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:20</sys_created_on>
+        <sys_id>56e179dd97499b102593f93de053af1e</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name/>
+        <sys_package/>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name/>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:20</sys_updated_on>
+        <table_reference>false</table_reference>
+        <text_index>false</text_index>
+        <unique>false</unique>
+        <use_dependent_field>false</use_dependent_field>
+        <use_dynamic_default>false</use_dynamic_default>
+        <use_reference_qualifier>simple</use_reference_qualifier>
+        <virtual>false</virtual>
+        <virtual_type>script</virtual_type>
+        <widget/>
+        <write_roles/>
+        <xml_view>false</xml_view>
+    </sys_hub_flow_output>
+    <sys_hub_action_input_action_instance action="delete_multiple" query="action_input=56e179dd97499b102593f93de053af1e"/>
+    <sys_hub_flow_output action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <array>false</array>
+        <array_denormalized>false</array_denormalized>
+        <attributes>element_mapping_provider=com.glide.flow_design.action.data.FlowDesignVariableMapper,uiType=string</attributes>
+        <audit>false</audit>
+        <calculation><![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]></calculation>
+        <choice/>
+        <choice_field/>
+        <choice_table/>
+        <column_label/>
+        <comments/>
+        <create_roles/>
+        <default_value/>
+        <defaultsort/>
+        <delete_roles/>
+        <dependent/>
+        <dependent_on_field/>
+        <display>false</display>
+        <dynamic_creation>false</dynamic_creation>
+        <dynamic_creation_script/>
+        <dynamic_default_value/>
+        <dynamic_ref_qual/>
+        <element>state</element>
+        <element_reference>false</element_reference>
+        <foreign_database/>
+        <formula/>
+        <function_definition/>
+        <function_field>false</function_field>
+        <help/>
+        <hint/>
+        <internal_link/>
+        <internal_type display_value="String">string</internal_type>
+        <label>State</label>
+        <mandatory>false</mandatory>
+        <max_length>40</max_length>
+        <model display_value="ECO Orchestrate Change">52e139dd97499b102593f93de053afcf</model>
+        <model_id>52e139dd97499b102593f93de053afcf</model_id>
+        <model_table>sys_hub_flow_snapshot</model_table>
+        <name>var__m_sys_hub_flow_output_52e139dd97499b102593f93de053afcf</name>
+        <next_element/>
+        <order>2</order>
+        <primary>false</primary>
+        <read_only>false</read_only>
+        <read_only_option/>
+        <read_roles/>
+        <reference/>
+        <reference_cascade_rule/>
+        <reference_floats>false</reference_floats>
+        <reference_key/>
+        <reference_qual/>
+        <reference_qual_condition/>
+        <reference_type/>
+        <sizeclass/>
+        <spell_check>false</spell_check>
+        <staged>false</staged>
+        <sys_class_name>sys_hub_flow_output</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:20</sys_created_on>
+        <sys_id>eae179dd97499b102593f93de053af2a</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name/>
+        <sys_package/>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name/>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:20</sys_updated_on>
+        <table_reference>false</table_reference>
+        <text_index>false</text_index>
+        <unique>false</unique>
+        <use_dependent_field>false</use_dependent_field>
+        <use_dynamic_default>false</use_dynamic_default>
+        <use_reference_qualifier>simple</use_reference_qualifier>
+        <virtual>false</virtual>
+        <virtual_type>script</virtual_type>
+        <widget/>
+        <write_roles/>
+        <xml_view>false</xml_view>
+    </sys_hub_flow_output>
+    <sys_hub_action_input_action_instance action="delete_multiple" query="action_input=eae179dd97499b102593f93de053af2a"/>
+    <sys_hub_alias_mapping action="delete_multiple" query="source_id=52e139dd97499b102593f93de053afcf"/>
+    <sys_hub_trigger_instance_v2 action="delete_multiple" query="flow=52e139dd97499b102593f93de053afcf"/>
+    <sys_hub_action_instance_v2 action="delete_multiple" query="flow=52e139dd97499b102593f93de053afcf^sys_idNOT INa6e179dd97499b102593f93de053af3d,e6e179dd97499b102593f93de053af3f"/>
+    <sys_hub_action_instance_v2 action="INSERT_OR_UPDATE">
+        <action_type display_value="ECO Run Engine">51e1f5dd97499b102593f93de053af26</action_type>
+        <action_type_parent display_value="ECO Run Engine">1b01e31eae82486abd961632fe590244</action_type_parent>
+        <attributes/>
+        <comment>Start and run the ECO engine</comment>
+        <compiled_snapshot>51e1f5dd97499b102593f93de053af26</compiled_snapshot>
+        <display_text/>
+        <flow display_value="ECO Orchestrate Change">52e139dd97499b102593f93de053afcf</flow>
+        <generation_source/>
+        <order>1</order>
+        <parent_ui_id/>
+        <sys_class_name>sys_hub_action_instance_v2</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:20</sys_created_on>
+        <sys_id>a6e179dd97499b102593f93de053af3d</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:20</sys_updated_on>
+        <ui_id>b5c4fc71-9edd-4892-bdf0-0cab1f1c98ae</ui_id>
+        <updation_source/>
+        <values>H4sIAAAAAAAA/8WTTW/bMAyG/4qhs2Hko8GQ3IoGPW0r0BS9FIXBSLQtQJZcfaTNgvz3UbGSukE/Dhu2m01S5MtXeh52TEOLbMF4A7pGlrMNqBADu50L60qZ56JP7feUFNJ1Crb3qYYiHVhq4NGyxY6aSCUsarZ4eMyZFFQym+O4mgkx/3Yxn6/Ho8lsPq3mU4Gj2RSqCacWCtaoqPTqKOFckt928d9ihdScH0Pf07nbQdxYEaWMc4YvHrVA0lCBcpizFrQAb+yWLbwNFLAI4kar7amikdpTv7sGs352ZvEpoPOZN5mxvKFPCx4LGtSg6noHWnhx8hcJnE7ygcaj/jL1YINkmXw8LZ3dnoqqJXhYkULug00m88ZIjq63VWAFQfmrYawvuOm8NLo/4mGtjqeNCq3+2ZvKTg0GlxgcScIu+hUdSHZUq8Y8n8y9lvpgbUoqw0ENShHIn2uJKl66Du2aanMG3lu5Dj7q3DFU2NKAsoWuk7ouO2s28tCUNLZFreiniE+OxDhZ6wJ4XKiga4PimuLLQ/gerIzb/aA2hylB3p2/kH3O3NZdKXDudXFKl08hyu5tSAuXvWfxCLey85c0dYNpt31+QsSZYPn7iPSp9xB5t+YraMSn0FzgAJrVUdS5yAQNvViy+oyY1TGYcJl8jkuKfMTLZRDSZ/1gIobHpiKDGqQmdHCDdpsRN9rJeJt5hkVdZMmVPON0ucrUpfTYfgDWxegtWB+g9D/gSWu8JpZvr/81/8eM/WOW0sP5eyA9/gZ0E0YebQYAAA==</values>
+    </sys_hub_action_instance_v2>
+    <sys_hub_alias_mapping action="delete_multiple" query="source_id=a6e179dd97499b102593f93de053af3d"/>
+    <sys_hub_action_instance_v2 action="INSERT_OR_UPDATE">
+        <action_type display_value="Look Up Record">9d09f99587003300663ca1bb36cb0ba3</action_type>
+        <action_type_parent display_value="Look Up Record">b93f42810b30030085c083eb37673a63</action_type_parent>
+        <attributes/>
+        <comment>Look up the orchestration</comment>
+        <compiled_snapshot>9d09f99587003300663ca1bb36cb0ba3</compiled_snapshot>
+        <display_text/>
+        <flow display_value="ECO Orchestrate Change">52e139dd97499b102593f93de053afcf</flow>
+        <generation_source/>
+        <order>2</order>
+        <parent_ui_id/>
+        <sys_class_name>sys_hub_action_instance_v2</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:20</sys_created_on>
+        <sys_id>e6e179dd97499b102593f93de053af3f</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:20</sys_updated_on>
+        <ui_id>3ea8fc63-629d-4239-a3af-c78ca5cd5f33</ui_id>
+        <updation_source/>
+        <values>H4sIAAAAAAAA/+VYbW/iOBD+K1E+Uy4hQKDf7mCRVtrbSm230mlv13JiB6wzdtZ22lLEf79x4gALKZRrkba6T23G43l55pmxzdelL/Cc+pe+lsogs8ip3/LvMS/WMqxTEBGmc44Xd24Fe0Z6TyDPsYL9hir/cumnM8aJosK//Pqt5TMCij0SDLPhsDeIgyCKgqDfj1IcJknUT5MgSUIwwXFCOajegDfvtoqgIajyzyX4kCytvz+5raNaKBWxoUQtnz4aKgiFGDLMNW35cywINlIt1hJFMbkSfCOYMWHAGtiZUZ5X/83xo2ZP4Dnq2B0ZhfxSWq2tP5GDpxJnY2zwjVFFagrlVKuwNSCzXCe8BrEBb5dIsGpt9J+sPt7VJ3R7Q7gC5AnNcMHN6L/5DE/12bE+qwSvcsMk1N+PbIVwwuv0JS/m4nNVVX8d4V0D0aqV8TN8KzSATXNbWlsrV7jsZiYfrutqTJgo43KLXKaYr7+wMYolhbG4LP2MoIxRThATnAnrCcpmiUQ5nYMHNMd5zsQU5Ures9Iq5DJvTzl8tDMuHywWbCraOLWZt4FiuD0B+bgU32HFLAp/ghnY3LIOZ7DV+UM6VSw36IGRKTUb77UWkeYB83+a1h3jUF2oMj1/1fL1Qo841noDNtAU/SgsBhX0Dj1UFqrcUkbxO2RwTx1QlgOuCVMpCLPJ6S0apDMspvTvArqaLJe6SCwW7Uq6Wn2/uh5/uP7jr/GHmxHEg1JoNUOJ9bg3Sl5h6djwIb1DwwcPt4bPaDvJpsTr8bMr+9RkoO6kM4yhbhAEbzOImgbFfiOf1Mf7DWoJ+4r+PE8bnt4lFQRHW6VS23TJI+pE0SDsBwgsUZWjAEmVzvab4HnFoxwfHuR4d4vjty66nWAds8tPVK79zOxym/e5WqjPpTMwe/CeeP3ag+ds5wvjwBVUFVPLQpVQ3qOUF7pcUFjoytZZDguWoTkAx3Jwr2gKdNEIK4oyWQiCnONNg1hUM6a0ccr7nXFNocbCk0Ajz8yoV2p7a+1j7REebI9k+wj4mHl16M6+9iB0rwzdW4d+WqKn3Fq7Zzku3vrWOsGMl5UAPuVbpaRKSfXMzfVIEQ+w4YXX2hcGFb5pUK+/9zbRv/H+eyTWdzGczjFuyodDBfL+6HjJeDj4PMVkazxc2aJ7yWLndbp27jq9ek40HKMTu7BzjHb+78foL3k9bD33LDzbvREhLVJ47cG2DCYZ7EX15KrHULDP7+rJd5zkKcVJt4P7cRSGQRAGJA4GcRwO+knWx3E32yL5WAr7EuvExrOBwMDx6kCOh+o6IJGSUyx26H8LAP42cRE7+vd+4QPvXdwiC3a7i3klakT9XN1SsC+C/SjoR0u2AQ06g5CkF4M4jC+6GelfDAnuXeBh0osjQtNu9pY/U3z7F9PFWq3CFAAA</values>
+    </sys_hub_action_instance_v2>
+    <sys_hub_alias_mapping action="delete_multiple" query="source_id=e6e179dd97499b102593f93de053af3f"/>
+    <sys_hub_sub_flow_instance_v2 action="delete_multiple" query="flow=52e139dd97499b102593f93de053afcf"/>
+    <sys_hub_flow_logic_instance_v2 action="delete_multiple" query="flow=52e139dd97499b102593f93de053afcf^sys_idNOT INe6e179dd97499b102593f93de053af3b"/>
+    <sys_hub_flow_logic_instance_v2 action="INSERT_OR_UPDATE">
+        <attributes/>
+        <block display_value="">8ee139dd97499b102593f93de053af7f</block>
+        <comment>Return the orchestration and its settled state</comment>
+        <connected_to/>
+        <decision_table/>
+        <display_text/>
+        <flow display_value="ECO Orchestrate Change">52e139dd97499b102593f93de053afcf</flow>
+        <flow_variables_assigned/>
+        <generation_source/>
+        <logic_definition display_value="Assign Subflow Outputs">df4e1945c3e232002841b63b12d3ae3e</logic_definition>
+        <order>3</order>
+        <outputs_assigned>orchestration,state</outputs_assigned>
+        <parent_ui_id/>
+        <sys_class_name>sys_hub_flow_logic_instance_v2</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:20</sys_created_on>
+        <sys_id>e6e179dd97499b102593f93de053af3b</sys_id>
+        <sys_mod_count>1</sys_mod_count>
+        <sys_scope/>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:20</sys_updated_on>
+        <ui_id>b3d11168-4dab-4cb7-b0dc-8d2b1ff7ed97</ui_id>
+        <updation_source/>
+        <values>H4sIAAAAAAAA/+1VwW7iMBD9lShniCAJofRW0a20UneR2qqXVYUGewxWHTtrO1AW8e87TgKFrnrY9rKHvcXPnpn3nv2UXWxqX9XePZgr5+RSx5c/drHk8WUc92INJdKXsWyFzlvw0miC16DqgO92GcKFYEXWL9IJ7+dpNulDBqLPxhcMRoyPRJYld8iM5fs9VXLpKgXbxw83YCupuMVA86kXV2CJoUcbXxJpTR8a1K3Uzy3988ONqDzjwxEDLMSQ53w8AjGGHFM2ApZNiiKlKgULVHR09kb1O2b4bRVgQqReduvbrsX9AST6geSwF+OLR82RuAhQDntxCZqDN3Z7RCwCn2n1CqxIWhixdXPJIyMiv8Loy3QWnXGJbGNTQuNWqKrWghJenPxFBLM0NBZIdjBs947LeXctLSyuwQMxr5mvLR6cNJKha43kKKBWfnqKtQdmVWNKU+JhoQ7VRtWl/t76Fx8bHF4BIbUjElgFZ4LUTre4X5nN3YHljdSNid2mMgzUcQWerF7UPvDZxaiwpEbzEqqKLmBeWbOWTTFxKZOlokUilNnQ0PDoE2CBeEIXAckN4dcN/AhWBhXfqA0VE035cHbb+164lKkC517Vka3zn3Xg1mrtVM1bY0IJs7LyVzRyjZ2Afe+P0DkPHj8atqSp/nTkTtp8NnhjPmQsz7O0AJ5DPgSRDrJikQ8meTYZD/AkePed8jdG/E3Q0k8F7Sz5UTM/AkEim+ChXkqNka1pC71X+F7k8sH/yP3DkQsvU4dfX2vnupt8dJxJRwQfAvb15Bzf0ruU7BTaGPscpL1i+9+MahzRWAcAAA==</values>
+        <workflow_reference/>
+    </sys_hub_flow_logic_instance_v2>
+    <sys_hub_pill_compound action="delete_multiple" query="attached_to=52e139dd97499b102593f93de053afcf"/>
+    <sys_hub_flow_variable action="delete_multiple" query="model=52e139dd97499b102593f93de053afcf"/>
+    <sys_choice action="delete_multiple" query="name=var__m_sys_hub_flow_variable_52e139dd97499b102593f93de053afcf"/>
+    <sys_documentation action="INSERT_OR_UPDATE">
+        <element>source</element>
+        <help/>
+        <hint>Audit source recorded against every transition this run performs.</hint>
+        <label>Source</label>
+        <language>en</language>
+        <name>var__m_sys_hub_flow_input_52e139dd97499b102593f93de053afcf</name>
+        <plural/>
+        <sys_class_name>sys_documentation</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:20</sys_created_on>
+        <sys_id>9ee179dd97499b102593f93de053af16</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name/>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:20</sys_updated_on>
+        <url/>
+        <url_target/>
+    </sys_documentation>
+    <sys_documentation action="INSERT_OR_UPDATE">
+        <element>change</element>
+        <help/>
+        <hint>The change request to orchestrate.</hint>
+        <label>Change</label>
+        <language>en</language>
+        <name>var__m_sys_hub_flow_input_52e139dd97499b102593f93de053afcf</name>
+        <plural/>
+        <sys_class_name>sys_documentation</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:20</sys_created_on>
+        <sys_id>dae139dd97499b102593f93de053afec</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name/>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:20</sys_updated_on>
+        <url/>
+        <url_target/>
+    </sys_documentation>
+    <sys_choice action="delete_multiple" query="name=var__m_sys_hub_flow_input_52e139dd97499b102593f93de053afcf"/>
+    <sys_documentation action="INSERT_OR_UPDATE">
+        <element>state</element>
+        <help/>
+        <hint>Orchestration state after the engine run settled.</hint>
+        <label>State</label>
+        <language>en</language>
+        <name>var__m_sys_hub_flow_output_52e139dd97499b102593f93de053afcf</name>
+        <plural/>
+        <sys_class_name>sys_documentation</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:20</sys_created_on>
+        <sys_id>2ae179dd97499b102593f93de053af31</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name/>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:20</sys_updated_on>
+        <url/>
+        <url_target/>
+    </sys_documentation>
+    <sys_documentation action="INSERT_OR_UPDATE">
+        <element>orchestration</element>
+        <help/>
+        <hint>sys_id of the ECO orchestration record.</hint>
+        <label>Orchestration</label>
+        <language>en</language>
+        <name>var__m_sys_hub_flow_output_52e139dd97499b102593f93de053afcf</name>
+        <plural/>
+        <sys_class_name>sys_documentation</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:20</sys_created_on>
+        <sys_id>66e179dd97499b102593f93de053af26</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name/>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name/>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:20</sys_updated_on>
+        <url/>
+        <url_target/>
+    </sys_documentation>
+    <sys_choice action="delete_multiple" query="name=var__m_sys_hub_flow_output_52e139dd97499b102593f93de053afcf"/>
+    <sys_hub_flow action="UPDATE">
+        <sys_id>c8e88c2109ed4e3ca068928bbdb0eb5d</sys_id>
+        <latest_snapshot>52e139dd97499b102593f93de053afcf</latest_snapshot>
+        <compiler_build/>
+        <version_record/>
+    </sys_hub_flow>
+    <sys_flow_trigger_plan action="delete_multiple" query="plan_id=c8e88c2109ed4e3ca068928bbdb0eb5d"/>
+    <sys_flow_subflow_plan action="delete_multiple" query="plan_id=c8e88c2109ed4e3ca068928bbdb0eb5d^sys_idNOT INa6e179dd97499b102593f93de053af5c"/>
+    <sys_flow_subflow_plan action="INSERT_OR_UPDATE">
+        <plan>com.snc.process_flow.engine.ProcessPlan@44b2a7ab</plan>
+        <plan_id display_value="ECO Orchestrate Change">c8e88c2109ed4e3ca068928bbdb0eb5d</plan_id>
+        <snapshot>52e139dd97499b102593f93de053afcf</snapshot>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:56:20</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>a6e179dd97499b102593f93de053af5c</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_overrides/>
+        <sys_scope/>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:56:20</sys_updated_on>
+    </sys_flow_subflow_plan>
+</record_update>

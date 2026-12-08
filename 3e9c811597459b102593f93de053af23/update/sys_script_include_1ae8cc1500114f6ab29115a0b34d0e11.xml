@@ -1,0 +1,1129 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>public</access>
+        <active>true</active>
+        <api_name>x_2338160_enterp_0.EcoTaskOrchestrator</api_name>
+        <caller_access>1</caller_access>
+        <client_callable>false</client_callable>
+        <description>ECO implementation task orchestration: Kahn topological sort, parallel level execution, automated script execution, retries, dependent blocking and partial resume.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>EcoTaskOrchestrator</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[/**
+ * EcoTaskOrchestrator — implementation task graph: generation (Kahn
+ * topological sort), parallel execution by dependency level, retry limits,
+ * dependent-task blocking on failure, timeouts and partial-run recovery.
+ *
+ * Task creation is guarded by the idempotency ledger, so repeated engine
+ * passes never duplicate tasks.
+ */
+var EcoTaskOrchestrator = Class.create()
+
+EcoTaskOrchestrator.prototype = {
+    initialize: function () {
+        this.C = new x_2338160_enterp_0.EcoConstants()
+        this.audit = new x_2338160_enterp_0.EcoAudit()
+        this.config = new x_2338160_enterp_0.EcoConfig()
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Helpers
+     * ------------------------------------------------------------------ */
+
+    _orchNumber: function (orchGr) {
+        try {
+            return '' + (orchGr.getValue('number') || orchGr.getUniqueValue())
+        } catch (e) {
+            return 'ECO(unknown)'
+        }
+    },
+
+    _nowStr: function () {
+        return new GlideDateTime().getValue()
+    },
+
+    _plusMinutes: function (minutes) {
+        var gdt = new GlideDateTime()
+        gdt.addSeconds(parseInt(minutes, 10) * 60)
+        return gdt.getValue()
+    },
+
+    _isPast: function (value) {
+        if (!value) return false
+        var now = new GlideDateTime().getNumericValue() * 1
+        var then = new GlideDateTime('' + value).getNumericValue() * 1
+        return now > then
+    },
+
+    _int: function (obj, field, dflt) {
+        var n = parseInt(obj ? obj[field] : '', 10)
+        return isNaN(n) ? (dflt === undefined ? 0 : dflt) : n
+    },
+
+    _grInt: function (gr, field, dflt) {
+        var n = parseInt(gr.getValue(field), 10)
+        return isNaN(n) ? (dflt === undefined ? 0 : dflt) : n
+    },
+
+    _grBool: function (gr, field) {
+        var v = '' + (gr.getValue(field) || '')
+        return v === 'true' || v === '1'
+    },
+
+    _bool: function (obj, field) {
+        var v = obj ? obj[field] : ''
+        return v === true || v === 'true' || v === '1' || v === 1
+    },
+
+    /** Split a comma separated depends_on list into trimmed keys. */
+    _deps: function (raw) {
+        var out = []
+        var parts = ('' + (raw || '')).split(',')
+        for (var i = 0; i < parts.length; i++) {
+            var k = ('' + parts[i]).trim()
+            if (k) out.push(k)
+        }
+        return out
+    },
+
+    _loadOrch: function (orch) {
+        try {
+            if (orch && typeof orch !== 'string' && orch.getUniqueValue) return orch
+            var gr = new GlideRecord(this.C.TBL_ORCH)
+            if (orch && gr.get('' + orch)) return gr
+        } catch (e) {
+            gs.error('[ECO] EcoTaskOrchestrator._loadOrch failed: ' + e)
+        }
+        return null
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Kahn topological sort
+     * ------------------------------------------------------------------ */
+
+    /**
+     * @param {object[]} templates flattened task_tpl rows
+     * @return {{ok:boolean, reason:string, levels:object, unknown:string[],
+     *           cycle:string[], maxLevel:number}}
+     */
+    topoSort: function (templates) {
+        var out = { ok: true, reason: '', levels: {}, unknown: [], cycle: [], maxLevel: 0 }
+        var keys = {}
+        var deps = {}
+        var i
+        var k
+
+        for (i = 0; i < templates.length; i++) {
+            var key = '' + (templates[i].task_key || '')
+            if (!key) {
+                out.ok = false
+                out.reason = 'Task template "' + templates[i].name + '" has no task_key'
+                return out
+            }
+            if (keys[key]) {
+                out.ok = false
+                out.reason = 'Duplicate task_key "' + key + '" in the path task templates'
+                return out
+            }
+            keys[key] = true
+            deps[key] = this._deps(templates[i].depends_on)
+        }
+
+        // Unknown dependency keys are a hard configuration error.
+        for (k in deps) {
+            if (!Object.prototype.hasOwnProperty.call(deps, k)) continue
+            for (i = 0; i < deps[k].length; i++) {
+                if (!keys[deps[k][i]] && out.unknown.indexOf(deps[k][i]) === -1) {
+                    out.unknown.push(deps[k][i])
+                }
+            }
+        }
+        if (out.unknown.length > 0) {
+            out.ok = false
+            out.reason = 'depends_on references unknown task_key(s): ' + out.unknown.join(', ')
+            return out
+        }
+
+        // Kahn: repeatedly take the nodes whose dependencies are all placed.
+        var remaining = []
+        for (k in keys) {
+            if (Object.prototype.hasOwnProperty.call(keys, k)) remaining.push(k)
+        }
+        var placed = {}
+        var level = 0
+        while (remaining.length > 0) {
+            var ready = []
+            for (i = 0; i < remaining.length; i++) {
+                var node = remaining[i]
+                var satisfied = true
+                for (var d = 0; d < deps[node].length; d++) {
+                    if (!Object.prototype.hasOwnProperty.call(placed, deps[node][d])) {
+                        satisfied = false
+                        break
+                    }
+                }
+                if (satisfied) ready.push(node)
+            }
+            if (ready.length === 0) {
+                out.ok = false
+                out.cycle = remaining.slice()
+                out.reason = 'Dependency cycle between task_key(s): ' + remaining.sort().join(', ')
+                return out
+            }
+            for (i = 0; i < ready.length; i++) {
+                out.levels[ready[i]] = level
+                placed[ready[i]] = true
+                var idx = remaining.indexOf(ready[i])
+                if (idx > -1) remaining.splice(idx, 1)
+            }
+            out.maxLevel = level
+            level++
+        }
+
+        return out
+    },
+
+    /* ------------------------------------------------------------------ *
+     * generate()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Generate the implementation task graph for an orchestration.
+     *
+     * @param {GlideRecord} orchGr
+     * @return {{ok:boolean, created:number, total:number, reason:string}}
+     */
+    generate: function (orchGr) {
+        var result = { ok: false, created: 0, total: 0, reason: '' }
+        var number = '?'
+        try {
+            if (!orchGr) {
+                result.reason = 'No orchestration record'
+                return result
+            }
+            number = this._orchNumber(orchGr)
+            var orchId = '' + orchGr.getUniqueValue()
+            var changeId = '' + (orchGr.getValue('change') || '')
+            var pathId = '' + (orchGr.getValue('path') || '')
+            var pathObj = this.config.getPathById(pathId)
+
+            var templates = this.config.getTaskTemplates(pathId, changeId)
+            if (templates.length === 0) {
+                result.ok = true
+                result.reason = 'No task templates configured for this path'
+                orchGr.setValue('task_total', this._countTasks(orchId, false))
+                orchGr.update()
+                gs.info('[ECO] ' + number + ' TASKS generated: none (no active task templates on the path)')
+                this.audit.log(orchGr, 'task_result', 'No implementation tasks configured for this path', {
+                    source: 'engine',
+                    payload: { path: pathId },
+                })
+                return result
+            }
+
+            var sorted = this.topoSort(templates)
+            if (!sorted.ok) {
+                // Required edge case: create NO tasks at all.
+                gs.error('[ECO] ' + number + ' TASK GRAPH INVALID — no tasks created: ' + sorted.reason)
+                this.audit.log(orchGr, 'error', 'Invalid task graph: ' + sorted.reason, {
+                    source: 'engine',
+                    payload: {
+                        reason: sorted.reason,
+                        unknown_keys: sorted.unknown,
+                        cycle_keys: sorted.cycle,
+                        templates: templates.length,
+                    },
+                })
+                result.ok = false
+                result.reason = sorted.reason
+                return result
+            }
+
+            for (var t = 0; t < templates.length; t++) {
+                if (this._createTask(orchGr, orchId, templates[t], pathObj, sorted.levels)) result.created++
+            }
+
+            result.total = this._countTasks(orchId, false)
+            orchGr.setValue('task_total', result.total)
+            orchGr.update()
+            result.ok = true
+
+            gs.info(
+                '[ECO] ' +
+                    number +
+                    ' TASKS generated: created=' +
+                    result.created +
+                    ' total=' +
+                    result.total +
+                    ' levels=0..' +
+                    sorted.maxLevel
+            )
+            this.audit.log(
+                orchGr,
+                'task_result',
+                'Generated ' + result.created + ' implementation task(s) across ' + (sorted.maxLevel + 1) + ' dependency level(s)',
+                {
+                    source: 'engine',
+                    payload: { created: result.created, total: result.total, max_level: sorted.maxLevel },
+                }
+            )
+            return result
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' EcoTaskOrchestrator.generate failed: ' + e)
+            this.audit.log(orchGr, 'error', 'Task generation failed: ' + e, { source: 'engine' })
+            result.ok = false
+            result.reason = 'Task generation failed: ' + e
+            return result
+        }
+    },
+
+    _createTask: function (orchGr, orchId, tpl, pathObj, levels) {
+        try {
+            var taskKey = '' + (tpl.task_key || '')
+            var key = 'task:' + orchId + ':' + taskKey
+            var claim = this.audit.claim(orchId, key, 'task', this.C.TBL_TASK, '')
+            if (!claim.claimed) return false
+
+            var retryLimit = this._int(tpl, 'retry_limit', -1)
+            if (retryLimit < 0) retryLimit = this._int(pathObj, 'task_retry_limit', 0)
+            var timeoutMinutes = this._int(tpl, 'timeout_minutes', 0)
+            if (timeoutMinutes <= 0) timeoutMinutes = this._int(pathObj, 'task_timeout_minutes', 0)
+
+            var gr = new GlideRecord(this.C.TBL_TASK)
+            gr.initialize()
+            gr.setValue('orchestration', orchId)
+            gr.setValue('template', tpl.sys_id)
+            gr.setValue('task_key', taskKey)
+            gr.setValue('short_description', '' + (tpl.short_description || tpl.name || taskKey))
+            gr.setValue('phase', '' + (tpl.phase || 'implementation'))
+            gr.setValue('depends_on', '' + (tpl.depends_on || ''))
+            gr.setValue('dependency_level', levels[taskKey] === undefined ? 0 : levels[taskKey])
+            gr.setValue('state', 'pending')
+            if (tpl.assignment_group) gr.setValue('assignment_group', tpl.assignment_group)
+            gr.setValue('automated', this._bool(tpl, 'automated'))
+            gr.setValue('critical', this._bool(tpl, 'critical'))
+            gr.setValue('attempt_count', 0)
+            gr.setValue('retry_limit', retryLimit)
+            gr.setValue('timeout_minutes', timeoutMinutes)
+            if (tpl.execution_script) gr.setValue('execution_script', '' + tpl.execution_script)
+            if (tpl.rollback_script) gr.setValue('rollback_script', '' + tpl.rollback_script)
+            gr.setValue('is_rollback', false)
+            var sysId = gr.insert()
+            if (!sysId) {
+                gs.error('[ECO] ' + this._orchNumber(orchGr) + ' task insert returned null for key ' + taskKey)
+                return false
+            }
+            this.audit.bindClaim(key, this.C.TBL_TASK, '' + sysId)
+            return true
+        } catch (e) {
+            gs.error('[ECO] task creation failed for key ' + tpl.task_key + ': ' + e)
+            return false
+        }
+    },
+
+    _countTasks: function (orchId, isRollback) {
+        var n = 0
+        try {
+            var gr = new GlideRecord(this.C.TBL_TASK)
+            gr.addQuery('orchestration', '' + orchId)
+            gr.addQuery('is_rollback', isRollback ? true : false)
+            gr.query()
+            while (gr.next()) n++
+        } catch (e) {
+            gs.error('[ECO] _countTasks failed: ' + e)
+        }
+        return n
+    },
+
+    /** Snapshot of all tasks in one phase (forward or rollback). */
+    _taskStates: function (orchId, isRollback) {
+        var map = {}
+        try {
+            var gr = new GlideRecord(this.C.TBL_TASK)
+            gr.addQuery('orchestration', '' + orchId)
+            gr.addQuery('is_rollback', isRollback ? true : false)
+            gr.query()
+            while (gr.next()) {
+                map['' + (gr.getValue('task_key') || gr.getUniqueValue())] = {
+                    sys_id: '' + gr.getUniqueValue(),
+                    state: '' + (gr.getValue('state') || ''),
+                    depends_on: '' + (gr.getValue('depends_on') || ''),
+                    level: this._grInt(gr, 'dependency_level', 0),
+                }
+            }
+        } catch (e) {
+            gs.error('[ECO] _taskStates failed: ' + e)
+        }
+        return map
+    },
+
+    /** Is this orchestration currently in the rollback phase? */
+    _isRollbackPhase: function (orchGr) {
+        var state = '' + (orchGr.getValue('state') || '')
+        return state === 'rolling_back' || state === 'rolled_back'
+    },
+
+    /* ------------------------------------------------------------------ *
+     * refreshReadiness()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Recompute pending / blocked / ready for every not-yet-run task.
+     * @return {number} tasks whose state changed
+     */
+    refreshReadiness: function (orchGr) {
+        var changed = 0
+        var number = '?'
+        try {
+            if (!orchGr) return 0
+            number = this._orchNumber(orchGr)
+            var orchId = '' + orchGr.getUniqueValue()
+            var rollback = this._isRollbackPhase(orchGr)
+            var states = this._taskStates(orchId, rollback)
+
+            var gr = new GlideRecord(this.C.TBL_TASK)
+            gr.addQuery('orchestration', orchId)
+            gr.addQuery('is_rollback', rollback)
+            gr.addQuery('state', 'IN', 'pending,blocked')
+            gr.query()
+            while (gr.next()) {
+                var deps = this._deps(gr.getValue('depends_on'))
+                var allComplete = true
+                var dead = false
+                for (var i = 0; i < deps.length; i++) {
+                    var depKey = rollback ? deps[i] : deps[i]
+                    var dep = states[depKey] || states['rb_' + depKey]
+                    if (!dep) {
+                        // A dependency that does not exist in this phase is
+                        // treated as satisfied (it was never generated).
+                        continue
+                    }
+                    if (dep.state === 'complete') continue
+                    allComplete = false
+                    if (this.C.isTaskDead(dep.state)) dead = true
+                }
+
+                var current = '' + (gr.getValue('state') || '')
+                var target = current
+                if (dead) target = 'blocked'
+                else if (allComplete) target = 'ready'
+                else target = 'pending'
+
+                if (target !== current) {
+                    gr.setValue('state', target)
+                    gr.update()
+                    changed++
+                    states['' + gr.getValue('task_key')] = {
+                        sys_id: '' + gr.getUniqueValue(),
+                        state: target,
+                        depends_on: '' + (gr.getValue('depends_on') || ''),
+                        level: this._grInt(gr, 'dependency_level', 0),
+                    }
+                }
+            }
+            if (changed > 0) {
+                gs.info('[ECO] ' + number + ' task readiness refreshed: ' + changed + ' task(s) changed state')
+            }
+            return changed
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' refreshReadiness failed: ' + e)
+            this.audit.log(orchGr, 'error', 'refreshReadiness failed: ' + e, { source: 'engine' })
+            return changed
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * startReady()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Start every `ready` task (all of them, in one pass — the parallel
+     * task requirement). Automated tasks execute immediately.
+     *
+     * @return {number} tasks started
+     */
+    startReady: function (orchGr) {
+        var started = 0
+        var number = '?'
+        try {
+            if (!orchGr) return 0
+            number = this._orchNumber(orchGr)
+            var orchId = '' + orchGr.getUniqueValue()
+            var rollback = this._isRollbackPhase(orchGr)
+
+            // Collect first so that script execution cannot disturb the cursor.
+            var ids = []
+            var gr = new GlideRecord(this.C.TBL_TASK)
+            gr.addQuery('orchestration', orchId)
+            gr.addQuery('is_rollback', rollback)
+            gr.addQuery('state', 'ready')
+            gr.orderBy('dependency_level')
+            gr.orderBy('task_key')
+            gr.query()
+            while (gr.next()) ids.push('' + gr.getUniqueValue())
+
+            for (var i = 0; i < ids.length; i++) {
+                if (this._startOne(orchGr, ids[i], rollback)) started++
+            }
+            if (started > 0) {
+                gs.info('[ECO] ' + number + ' TASKS started: ' + started + (rollback ? ' (rollback phase)' : ''))
+            }
+            return started
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' startReady failed: ' + e)
+            this.audit.log(orchGr, 'error', 'startReady failed: ' + e, { source: 'engine' })
+            return started
+        }
+    },
+
+    _startOne: function (orchGr, taskId, rollback) {
+        var number = this._orchNumber(orchGr)
+        var taskGr = new GlideRecord(this.C.TBL_TASK)
+        try {
+            if (!taskGr.get('' + taskId)) return false
+            if ('' + taskGr.getValue('state') !== 'ready') return false
+
+            var timeoutMinutes = this._grInt(taskGr, 'timeout_minutes', 0)
+            taskGr.setValue('state', 'running')
+            taskGr.setValue('started', this._nowStr())
+            taskGr.setValue('attempt_count', this._grInt(taskGr, 'attempt_count', 0) + 1)
+            taskGr.setValue('timeout_at', timeoutMinutes > 0 ? this._plusMinutes(timeoutMinutes) : '')
+            taskGr.setValue('error_message', '')
+            taskGr.update()
+
+            var taskKey = '' + (taskGr.getValue('task_key') || '')
+            gs.info(
+                '[ECO] ' +
+                    number +
+                    ' task STARTED ' +
+                    taskKey +
+                    ' (' +
+                    taskGr.getValue('number') +
+                    ', attempt ' +
+                    taskGr.getValue('attempt_count') +
+                    '/' +
+                    (this._grInt(taskGr, 'retry_limit', 0) + 1) +
+                    ', automated=' +
+                    taskGr.getValue('automated') +
+                    ')'
+            )
+            this.audit.log(orchGr, 'task_result', 'Task started: ' + taskKey, {
+                source: 'engine',
+                relatedTable: this.C.TBL_TASK,
+                relatedRecord: '' + taskGr.getUniqueValue(),
+                payload: {
+                    task_key: taskKey,
+                    attempt: this._grInt(taskGr, 'attempt_count', 0),
+                    automated: this._grBool(taskGr, 'automated'),
+                    is_rollback: rollback,
+                },
+            })
+
+            if (this._grBool(taskGr, 'automated')) {
+                this._executeAutomated(orchGr, taskGr, rollback)
+            }
+            return true
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' task start failed for ' + taskId + ': ' + e)
+            this.audit.log(orchGr, 'error', 'Task start failed: ' + e, {
+                source: 'engine',
+                relatedTable: this.C.TBL_TASK,
+                relatedRecord: '' + taskId,
+            })
+            try {
+                this.onTaskFailure(taskGr, 'Task start failed: ' + e)
+            } catch (e2) {
+                gs.error('[ECO] ' + number + ' task start failure handling also failed: ' + e2)
+            }
+            return false
+        }
+    },
+
+    /**
+     * Run a task's configured script. A throw OR a falsy return is a
+     * FAILURE (fail-closed).
+     */
+    _executeAutomated: function (orchGr, taskGr, rollback) {
+        var number = this._orchNumber(orchGr)
+        var taskId = '' + taskGr.getUniqueValue()
+        var field = rollback ? 'rollback_script' : 'execution_script'
+        try {
+            if (!taskGr.getValue(field)) {
+                // Nothing configured: an automated task with no script is a
+                // no-op success.
+                this.completeTask(taskGr, true, 'Automated task had no ' + field + '; treated as a no-op success.')
+                return
+            }
+
+            var changeGr = null
+            var changeId = '' + (orchGr.getValue('change') || '')
+            if (changeId) {
+                var cg = new GlideRecord(this.C.TBL_CHANGE)
+                if (cg.get(changeId)) changeGr = cg
+            }
+
+            var res = this.config.evalScriptField(this.C.TBL_TASK, taskId, field, {
+                task: taskGr,
+                orchestration: orchGr,
+                change: changeGr,
+            })
+
+            if (!res.ok) {
+                gs.error('[ECO] ' + number + ' automated task script threw (treated as failure): ' + res.error)
+                this.completeTask(taskGr, false, 'Script error: ' + res.error)
+                return
+            }
+
+            /* Interpret the result. This MUST use the string form — see the
+             * comment on EcoConfig.toBool(). A script ending `return false`
+             * comes back as a java.lang.Boolean, so the old strict test
+             * `value === false` never matched and a deliberately failing task
+             * was recorded as a SUCCESS, making the failure, rollback and
+             * recovery paths unreachable.
+             *
+             * Contract for an automated task script:
+             *   return true / 'true' / 1   -> success
+             *   return false / 'false' / 0 -> failure
+             *   return 'some text'         -> success, text kept as the note
+             *   return nothing             -> failure (a task must be explicit) */
+            var value = res.value
+            var str = value === null || value === undefined ? '' : ('' + value).trim()
+            var asBool = this.config.toBool(value, null)
+
+            var ok
+            var message
+            if (asBool === false) {
+                ok = false
+                message = 'Automated execution returned false.'
+            } else if (asBool === true) {
+                ok = true
+                message = 'Automated execution succeeded.'
+            } else if (str === '') {
+                ok = false
+                message = 'Automated execution returned no value.'
+            } else {
+                ok = true
+                message = str
+            }
+            this.completeTask(taskGr, ok, message)
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' automated task execution failed for ' + taskId + ': ' + e)
+            try {
+                this.completeTask(taskGr, false, 'Automated execution failed: ' + e)
+            } catch (e2) {
+                gs.error('[ECO] ' + number + ' could not record automated task failure: ' + e2)
+            }
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * completeTask()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Record the outcome of a task. The single entry point used by the
+     * engine, automated execution and external/API updates.
+     *
+     * @param {GlideRecord} taskGr
+     * @param {boolean} success
+     * @param {string} message
+     * @return {boolean}
+     */
+    completeTask: function (taskGr, success, message) {
+        var number = '?'
+        try {
+            if (!taskGr) return false
+            var orchGr = this._loadOrch(taskGr.getValue('orchestration'))
+            number = orchGr ? this._orchNumber(orchGr) : 'ECO(?)'
+            var taskKey = '' + (taskGr.getValue('task_key') || '')
+
+            if (!success) return this.onTaskFailure(taskGr, message)
+
+            taskGr.setValue('state', 'complete')
+            taskGr.setValue('ended', this._nowStr())
+            taskGr.setValue('result', '' + (message || 'Completed.'))
+            taskGr.setValue('timeout_at', '')
+            if (this._grBool(taskGr, 'is_rollback')) taskGr.setValue('rollback_state', 'complete')
+            taskGr.update()
+
+            gs.info('[ECO] ' + number + ' task COMPLETED ' + taskKey + ': ' + (message || 'Completed.'))
+            if (orchGr) {
+                this.audit.log(orchGr, 'task_result', 'Task completed: ' + taskKey, {
+                    source: 'engine',
+                    relatedTable: this.C.TBL_TASK,
+                    relatedRecord: '' + taskGr.getUniqueValue(),
+                    payload: { task_key: taskKey, success: true, message: '' + (message || '') },
+                })
+                this.recount(orchGr)
+                this.refreshReadiness(orchGr)
+                this.startReady(orchGr)
+            }
+            return true
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' completeTask failed: ' + e)
+            try {
+                this.audit.log(taskGr.getValue('orchestration'), 'error', 'completeTask failed: ' + e, {
+                    source: 'engine',
+                })
+            } catch (e2) {
+                /* ignore */
+            }
+            return false
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * onTaskFailure()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Handle a task failure: retry while attempts remain, otherwise fail
+     * the task, block its dependents and (for critical tasks) fail the
+     * orchestration.
+     *
+     * @return {boolean} true when handled
+     */
+    onTaskFailure: function (taskGr, message) {
+        var number = '?'
+        try {
+            if (!taskGr) return false
+            var orchGr = this._loadOrch(taskGr.getValue('orchestration'))
+            number = orchGr ? this._orchNumber(orchGr) : 'ECO(?)'
+            var taskKey = '' + (taskGr.getValue('task_key') || '')
+            var taskId = '' + taskGr.getUniqueValue()
+            var attempts = this._grInt(taskGr, 'attempt_count', 0)
+            var retryLimit = this._grInt(taskGr, 'retry_limit', 0)
+
+            taskGr.setValue('error_message', '' + (message || 'Task failed.'))
+
+            if (attempts <= retryLimit) {
+                // Retry: back to ready for the next startReady pass.
+                taskGr.setValue('state', 'ready')
+                taskGr.setValue('timeout_at', '')
+                taskGr.update()
+                gs.info(
+                    '[ECO] ' +
+                        number +
+                        ' task RETRIED ' +
+                        taskKey +
+                        ' (attempt ' +
+                        attempts +
+                        ' of ' +
+                        (retryLimit + 1) +
+                        ' failed): ' +
+                        message
+                )
+                if (orchGr) {
+                    this.audit.log(orchGr, 'retry', 'Task will be retried: ' + taskKey, {
+                        source: 'engine',
+                        relatedTable: this.C.TBL_TASK,
+                        relatedRecord: taskId,
+                        payload: {
+                            task_key: taskKey,
+                            attempt: attempts,
+                            retry_limit: retryLimit,
+                            message: '' + (message || ''),
+                        },
+                    })
+                }
+                return true
+            }
+
+            // Retries exhausted.
+            var isRollback = this._grBool(taskGr, 'is_rollback')
+            taskGr.setValue('state', 'failed')
+            taskGr.setValue('ended', this._nowStr())
+            taskGr.setValue('timeout_at', '')
+            taskGr.setValue('result', 'Failed after ' + attempts + ' attempt(s).')
+            if (isRollback) taskGr.setValue('rollback_state', 'failed')
+            taskGr.update()
+
+            var critical = this._grBool(taskGr, 'critical')
+            gs.error(
+                '[ECO] ' +
+                    number +
+                    ' task FAILED ' +
+                    taskKey +
+                    ' after ' +
+                    attempts +
+                    ' attempt(s) (critical=' +
+                    critical +
+                    '): ' +
+                    message
+            )
+
+            if (!orchGr) return true
+
+            this.audit.log(orchGr, 'task_result', 'Task failed: ' + taskKey, {
+                source: 'engine',
+                relatedTable: this.C.TBL_TASK,
+                relatedRecord: taskId,
+                payload: {
+                    task_key: taskKey,
+                    success: false,
+                    attempts: attempts,
+                    retry_limit: retryLimit,
+                    critical: critical,
+                    is_rollback: isRollback,
+                    message: '' + (message || ''),
+                },
+            })
+
+            this.recount(orchGr)
+            this.blockDependents(orchGr, taskKey)
+
+            if (critical && !isRollback) {
+                new x_2338160_enterp_0.EcoEngine().fail(
+                    orchGr,
+                    'Critical task ' + taskKey + ' failed: ' + (message || '')
+                )
+            }
+            return true
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' onTaskFailure failed: ' + e)
+            try {
+                this.audit.log(taskGr.getValue('orchestration'), 'error', 'onTaskFailure failed: ' + e, {
+                    source: 'engine',
+                })
+            } catch (e2) {
+                /* ignore */
+            }
+            return false
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * blockDependents()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Transitively skip (or cancel) every downstream task of a failed task.
+     * @return {number} tasks stopped
+     */
+    blockDependents: function (orchGr, failedTaskKey) {
+        var stopped = 0
+        var number = '?'
+        try {
+            if (!orchGr || !failedTaskKey) return 0
+            number = this._orchNumber(orchGr)
+            var orchId = '' + orchGr.getUniqueValue()
+            var rollback = this._isRollbackPhase(orchGr)
+
+            // Build key -> dependents index.
+            var dependents = {}
+            var all = {}
+            var gr = new GlideRecord(this.C.TBL_TASK)
+            gr.addQuery('orchestration', orchId)
+            gr.addQuery('is_rollback', rollback)
+            gr.query()
+            while (gr.next()) {
+                var key = '' + (gr.getValue('task_key') || '')
+                all[key] = { sys_id: '' + gr.getUniqueValue(), state: '' + (gr.getValue('state') || '') }
+                var deps = this._deps(gr.getValue('depends_on'))
+                for (var d = 0; d < deps.length; d++) {
+                    if (!dependents[deps[d]]) dependents[deps[d]] = []
+                    dependents[deps[d]].push(key)
+                }
+            }
+
+            // BFS downstream.
+            var queue = (dependents['' + failedTaskKey] || []).slice()
+            var visited = {}
+            while (queue.length > 0) {
+                var k = queue.shift()
+                if (visited[k]) continue
+                visited[k] = true
+                var info = all[k]
+                if (info) {
+                    var newState = ''
+                    if (info.state === 'running') newState = 'cancelled'
+                    else if (!this.C.isTaskFinal(info.state)) newState = 'skipped'
+                    if (newState) {
+                        var tgr = new GlideRecord(this.C.TBL_TASK)
+                        if (tgr.get(info.sys_id)) {
+                            tgr.setValue('state', newState)
+                            tgr.setValue('ended', this._nowStr())
+                            tgr.setValue('timeout_at', '')
+                            tgr.setValue(
+                                'error_message',
+                                'Stopped because upstream task ' + failedTaskKey + ' failed.'
+                            )
+                            tgr.update()
+                            stopped++
+                            gs.info(
+                                '[ECO] ' +
+                                    number +
+                                    ' task ' +
+                                    newState.toUpperCase() +
+                                    ' ' +
+                                    k +
+                                    ' (dependent on failed ' +
+                                    failedTaskKey +
+                                    ')'
+                            )
+                            this.audit.log(orchGr, 'task_result', 'Task ' + newState + ': ' + k, {
+                                source: 'engine',
+                                relatedTable: this.C.TBL_TASK,
+                                relatedRecord: info.sys_id,
+                                payload: { task_key: k, reason: 'upstream_failure', upstream: failedTaskKey },
+                            })
+                        }
+                    }
+                }
+                var next = dependents[k] || []
+                for (var n = 0; n < next.length; n++) queue.push(next[n])
+            }
+
+            if (stopped > 0) this.recount(orchGr)
+            return stopped
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' blockDependents failed: ' + e)
+            this.audit.log(orchGr, 'error', 'blockDependents failed: ' + e, { source: 'engine' })
+            return stopped
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * processTimeouts()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Route `running` tasks past their timeout_at into onTaskFailure.
+     * @return {number} tasks timed out
+     */
+    processTimeouts: function (orchGr) {
+        var timedOut = 0
+        var number = '?'
+        try {
+            if (!orchGr) return 0
+            number = this._orchNumber(orchGr)
+            var orchId = '' + orchGr.getUniqueValue()
+
+            var ids = []
+            var gr = new GlideRecord(this.C.TBL_TASK)
+            gr.addQuery('orchestration', orchId)
+            gr.addQuery('state', 'running')
+            gr.addNotNullQuery('timeout_at')
+            gr.query()
+            while (gr.next()) {
+                if (this._isPast(gr.getValue('timeout_at'))) ids.push('' + gr.getUniqueValue())
+            }
+
+            for (var i = 0; i < ids.length; i++) {
+                var tgr = new GlideRecord(this.C.TBL_TASK)
+                if (!tgr.get(ids[i])) continue
+                var taskKey = '' + (tgr.getValue('task_key') || '')
+                gs.info('[ECO] ' + number + ' task TIMEOUT ' + taskKey + ' exceeded ' + tgr.getValue('timeout_minutes') + ' minute(s)')
+                this.audit.log(orchGr, 'timeout', 'Task timed out: ' + taskKey, {
+                    source: 'watchdog',
+                    relatedTable: this.C.TBL_TASK,
+                    relatedRecord: ids[i],
+                    payload: {
+                        task_key: taskKey,
+                        timeout_minutes: this._grInt(tgr, 'timeout_minutes', 0),
+                        timeout_at: '' + (tgr.getValue('timeout_at') || ''),
+                    },
+                })
+                this.onTaskFailure(tgr, 'Task exceeded its timeout of ' + tgr.getValue('timeout_minutes') + ' minute(s).')
+                timedOut++
+            }
+            return timedOut
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' task processTimeouts failed: ' + e)
+            this.audit.log(orchGr, 'error', 'Task timeout processing failed: ' + e, { source: 'watchdog' })
+            return timedOut
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * recount() / status()
+     * ------------------------------------------------------------------ */
+
+    /** Recompute the orchestration's task counters from the task table. */
+    recount: function (orchGr) {
+        var out = { total: 0, complete: 0, failed: 0, skipped: 0 }
+        try {
+            if (!orchGr) return out
+            var rollback = this._isRollbackPhase(orchGr)
+            var gr = new GlideRecord(this.C.TBL_TASK)
+            gr.addQuery('orchestration', '' + orchGr.getUniqueValue())
+            gr.addQuery('is_rollback', rollback)
+            gr.query()
+            while (gr.next()) {
+                out.total++
+                var state = '' + (gr.getValue('state') || '')
+                if (state === 'complete') out.complete++
+                else if (state === 'failed' || state === 'rollback_failed') out.failed++
+                else if (state === 'skipped' || state === 'cancelled') out.skipped++
+            }
+            orchGr.setValue('task_total', out.total)
+            orchGr.setValue('task_complete', out.complete)
+            orchGr.setValue('task_failed', out.failed)
+            orchGr.setValue('task_skipped', out.skipped)
+            orchGr.update()
+        } catch (e) {
+            gs.error('[ECO] EcoTaskOrchestrator.recount failed: ' + e)
+        }
+        return out
+    },
+
+    /**
+     * @return {{total:number, complete:number, failed:number, skipped:number,
+     *           running:number, remaining:number, allDone:boolean,
+     *           anyFailed:boolean, anyCriticalFailed:boolean}}
+     */
+    status: function (orchGr) {
+        var out = {
+            total: 0,
+            complete: 0,
+            failed: 0,
+            skipped: 0,
+            running: 0,
+            remaining: 0,
+            allDone: true,
+            anyFailed: false,
+            anyCriticalFailed: false,
+        }
+        try {
+            if (!orchGr) return out
+            var rollback = this._isRollbackPhase(orchGr)
+            var gr = new GlideRecord(this.C.TBL_TASK)
+            gr.addQuery('orchestration', '' + orchGr.getUniqueValue())
+            gr.addQuery('is_rollback', rollback)
+            gr.query()
+            while (gr.next()) {
+                out.total++
+                var state = '' + (gr.getValue('state') || '')
+                if (state === 'complete') out.complete++
+                else if (state === 'failed' || state === 'rollback_failed') {
+                    out.failed++
+                    out.anyFailed = true
+                    if (this._grBool(gr, 'critical')) out.anyCriticalFailed = true
+                } else if (state === 'skipped' || state === 'cancelled') out.skipped++
+                else if (state === 'running') out.running++
+
+                if (!this.C.isTaskFinal(state)) {
+                    out.remaining++
+                    out.allDone = false
+                }
+            }
+        } catch (e) {
+            gs.error('[ECO] EcoTaskOrchestrator.status failed: ' + e)
+        }
+        return out
+    },
+
+    /* ------------------------------------------------------------------ *
+     * resumePartial()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Recover a partially completed implementation: keep completed work,
+     * reset timed-out running tasks (respecting retry_limit), re-derive
+     * readiness and restart.
+     *
+     * @return {{preserved:number, restarted:number, exhausted:number, started:number}}
+     */
+    resumePartial: function (orchGr) {
+        var out = { preserved: 0, restarted: 0, exhausted: 0, started: 0 }
+        var number = '?'
+        try {
+            if (!orchGr) return out
+            number = this._orchNumber(orchGr)
+            var orchId = '' + orchGr.getUniqueValue()
+            var rollback = this._isRollbackPhase(orchGr)
+
+            var gr = new GlideRecord(this.C.TBL_TASK)
+            gr.addQuery('orchestration', orchId)
+            gr.addQuery('is_rollback', rollback)
+            gr.query()
+            var resetIds = []
+            var exhaustedIds = []
+            while (gr.next()) {
+                var state = '' + (gr.getValue('state') || '')
+                if (state === 'complete') {
+                    out.preserved++
+                    continue
+                }
+                if (state !== 'running') continue
+                var timeoutAt = '' + (gr.getValue('timeout_at') || '')
+                var stale = !timeoutAt || this._isPast(timeoutAt)
+                if (!stale) continue
+                var attempts = this._grInt(gr, 'attempt_count', 0)
+                var retryLimit = this._grInt(gr, 'retry_limit', 0)
+                if (attempts <= retryLimit) resetIds.push('' + gr.getUniqueValue())
+                else exhaustedIds.push('' + gr.getUniqueValue())
+            }
+
+            var i
+            for (i = 0; i < resetIds.length; i++) {
+                var rgr = new GlideRecord(this.C.TBL_TASK)
+                if (!rgr.get(resetIds[i])) continue
+                rgr.setValue('state', 'ready')
+                rgr.setValue('timeout_at', '')
+                rgr.setValue('error_message', 'Reset by recovery: task was running past its timeout.')
+                rgr.update()
+                out.restarted++
+            }
+            for (i = 0; i < exhaustedIds.length; i++) {
+                var egr = new GlideRecord(this.C.TBL_TASK)
+                if (!egr.get(exhaustedIds[i])) continue
+                out.exhausted++
+                this.onTaskFailure(egr, 'Recovery found this task running past its timeout with no retries left.')
+            }
+
+            this.refreshReadiness(orchGr)
+            out.started = this.startReady(orchGr)
+            this.recount(orchGr)
+
+            gs.info(
+                '[ECO] ' +
+                    number +
+                    ' RECOVERY resumePartial: preserved=' +
+                    out.preserved +
+                    ' restarted=' +
+                    out.restarted +
+                    ' exhausted=' +
+                    out.exhausted +
+                    ' started=' +
+                    out.started
+            )
+            this.audit.log(
+                orchGr,
+                'recovery',
+                'Resumed partial implementation: ' +
+                    out.preserved +
+                    ' completed task(s) preserved, ' +
+                    out.restarted +
+                    ' reset to ready, ' +
+                    out.exhausted +
+                    ' failed with no retries left, ' +
+                    out.started +
+                    ' started',
+                { source: 'engine', payload: out }
+            )
+            return out
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' resumePartial failed: ' + e)
+            this.audit.log(orchGr, 'error', 'resumePartial failed: ' + e, { source: 'engine' })
+            return out
+        }
+    },
+
+    type: 'EcoTaskOrchestrator',
+}
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:56</sys_created_on>
+        <sys_id>1ae8cc1500114f6ab29115a0b34d0e11</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>EcoTaskOrchestrator</sys_name>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_include_1ae8cc1500114f6ab29115a0b34d0e11</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:56</sys_updated_on>
+    </sys_script_include>
+</record_update>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="f649891b4d7447209357735cbb148c52" label="Orchestration Approval" name="x_2338160_enterp_0_approval" type="collection">
+        <element label="Comments" max_length="4000" name="comments" type="multi_two_lines"/>
+        <element label="Fingerprint" max_length="100" name="fingerprint" read_only="true" read_only_option="instance_configured" type="string"/>
+        <element label="Approval Policy" name="policy" reference="x_2338160_enterp_0_appr_pol" type="reference"/>
+        <element default="1" label="Parallel Group" name="parallel_group" type="integer"/>
+        <element label="Platform Approval" name="platform_approval" reference="sysapproval_approver" type="reference"/>
+        <element label="Notified" name="notified" read_only="true" read_only_option="instance_configured" type="boolean"/>
+        <element label="Decided By" name="decided_by" read_only="true" read_only_option="instance_configured" reference="sys_user" type="reference"/>
+        <element label="Group" name="group" reference="sys_user_group" type="reference"/>
+        <element label="Rule" name="rule" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="All must approve" sequence="1" value="all_must_approve"/>
+                <element inactive_on_update="false" label="Any one" sequence="2" value="any_one"/>
+                <element inactive_on_update="false" label="Quorum" sequence="3" value="quorum"/>
+            </choice>
+        </element>
+        <element label="Escalated" name="escalated" read_only="true" read_only_option="instance_configured" type="boolean"/>
+        <element label="Due" name="due" type="glide_date_time"/>
+        <element label="Decided On" name="decided_on" read_only="true" read_only_option="instance_configured" type="glide_date_time"/>
+        <element default="not_yet_requested" label="State" name="state" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Rejected" sequence="4" value="rejected"/>
+                <element inactive_on_update="false" label="Approved" sequence="3" value="approved"/>
+                <element inactive_on_update="false" label="Cancelled" sequence="5" value="cancelled"/>
+                <element inactive_on_update="false" label="Not yet requested" sequence="1" value="not_yet_requested"/>
+                <element inactive_on_update="false" label="No longer required" sequence="7" value="no_longer_required"/>
+                <element inactive_on_update="false" label="Requested" sequence="2" value="requested"/>
+                <element inactive_on_update="false" label="Expired" sequence="6" value="expired"/>
+            </choice>
+        </element>
+        <element label="Orchestration" name="orchestration" reference="x_2338160_enterp_0_orch" reference_cascade_rule="delete" type="reference"/>
+        <element label="Approver" name="approver" reference="sys_user" type="reference"/>
+        <element default="true" label="Mandatory" name="mandatory" type="boolean"/>
+        <element display="true" label="Approval Type" name="approval_type" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Business" sequence="3" value="business"/>
+                <element inactive_on_update="false" label="Security" sequence="4" value="security"/>
+                <element inactive_on_update="false" label="CAB" sequence="5" value="cab"/>
+                <element inactive_on_update="false" label="Technical" sequence="1" value="technical"/>
+                <element inactive_on_update="false" label="Application Owner" sequence="2" value="application_owner"/>
+            </choice>
+        </element>
+        <index name="index">
+            <element name="approver"/>
+        </index>
+        <index name="index2">
+            <element name="decided_by"/>
+        </index>
+        <index name="index3">
+            <element name="group"/>
+        </index>
+        <index name="index4">
+            <element name="orchestration"/>
+        </index>
+        <index name="index5">
+            <element name="platform_approval"/>
+        </index>
+        <index name="index6">
+            <element name="policy"/>
+        </index>
+    </element>
+</database>

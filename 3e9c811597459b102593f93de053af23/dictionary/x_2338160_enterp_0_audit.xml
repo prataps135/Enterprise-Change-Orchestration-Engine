@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="f507e07399664a3aae4b84bf4dced199" label="Orchestration Audit" name="x_2338160_enterp_0_audit" type="collection">
+        <element label="From State" max_length="40" name="from_state" read_only="true" read_only_option="instance_configured" type="string"/>
+        <element hint="business_rule, scheduled_job, subflow, ui_action, engine." label="Source" max_length="100" name="source" read_only="true" read_only_option="instance_configured" type="string"/>
+        <element label="Orchestration" name="orchestration" read_only="true" read_only_option="instance_configured" reference="x_2338160_enterp_0_orch" reference_cascade_rule="delete" type="reference"/>
+        <element label="Related Table" max_length="80" name="related_table" read_only="true" read_only_option="instance_configured" type="string"/>
+        <element label="Related Record" max_length="32" name="related_record" read_only="true" read_only_option="instance_configured" type="string"/>
+        <element label="Payload" name="payload" read_only="true" read_only_option="instance_configured" type="json"/>
+        <element label="To State" max_length="40" name="to_state" read_only="true" read_only_option="instance_configured" type="string"/>
+        <element label="Actor" name="actor" read_only="true" read_only_option="instance_configured" reference="sys_user" type="reference"/>
+        <element display="true" label="Event Type" name="event_type" read_only="true" read_only_option="instance_configured" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Notification" sequence="11" value="notification"/>
+                <element inactive_on_update="false" label="Conflict" sequence="4" value="conflict"/>
+                <element inactive_on_update="false" label="Approval" sequence="5" value="approval"/>
+                <element inactive_on_update="false" label="Task result" sequence="6" value="task_result"/>
+                <element inactive_on_update="false" label="State transition" sequence="1" value="state_transition"/>
+                <element inactive_on_update="false" label="Transition blocked" sequence="2" value="transition_blocked"/>
+                <element inactive_on_update="false" label="Rollback" sequence="9" value="rollback"/>
+                <element inactive_on_update="false" label="Timeout" sequence="8" value="timeout"/>
+                <element inactive_on_update="false" label="Retry" sequence="7" value="retry"/>
+                <element inactive_on_update="false" label="Lock" sequence="12" value="lock"/>
+                <element inactive_on_update="false" label="Error" sequence="13" value="error"/>
+                <element inactive_on_update="false" label="Recovery" sequence="10" value="recovery"/>
+                <element inactive_on_update="false" label="Decision" sequence="3" value="decision"/>
+            </choice>
+        </element>
+        <element label="Message" max_length="4000" name="message" read_only="true" read_only_option="instance_configured" type="multi_two_lines"/>
+        <element label="Sequence" name="sequence" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <index name="index">
+            <element name="actor"/>
+        </index>
+        <index name="index2">
+            <element name="orchestration"/>
+        </index>
+    </element>
+</database>

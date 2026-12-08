@@ -1,0 +1,918 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>public</access>
+        <active>true</active>
+        <api_name>x_2338160_enterp_0.EcoApprovalCoordinator</api_name>
+        <caller_access>1</caller_access>
+        <client_callable>false</client_callable>
+        <description>ECO approval generation, parallel-group requesting, conditional rule evaluation (all_must_approve / any_one / quorum), timeouts and decisions.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>EcoApprovalCoordinator</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[/**
+ * EcoApprovalCoordinator — multi-level, parallel, conditional approvals.
+ *
+ * All approvals in one `parallel_group` are requested at the same time;
+ * groups are processed in ascending order. Creation of approval rows and of
+ * approval notifications is guarded by the idempotency ledger, so a change
+ * that is updated repeatedly never produces duplicate approvals or
+ * duplicate notifications.
+ */
+var EcoApprovalCoordinator = Class.create()
+
+EcoApprovalCoordinator.prototype = {
+    initialize: function () {
+        this.C = new x_2338160_enterp_0.EcoConstants()
+        this.audit = new x_2338160_enterp_0.EcoAudit()
+        this.config = new x_2338160_enterp_0.EcoConfig()
+    },
+
+    /* ------------------------------------------------------------------ *
+     * Helpers
+     * ------------------------------------------------------------------ */
+
+    _orchNumber: function (orchGr) {
+        try {
+            return '' + (orchGr.getValue('number') || orchGr.getUniqueValue())
+        } catch (e) {
+            return 'ECO(unknown)'
+        }
+    },
+
+    _nowStr: function () {
+        return new GlideDateTime().getValue()
+    },
+
+    _plusHours: function (hours) {
+        var gdt = new GlideDateTime()
+        gdt.addSeconds(Math.round(parseFloat(hours) * 3600))
+        return gdt.getValue()
+    },
+
+    _isPast: function (value) {
+        if (!value) return false
+        var now = new GlideDateTime().getNumericValue() * 1
+        var then = new GlideDateTime('' + value).getNumericValue() * 1
+        return now > then
+    },
+
+    _int: function (obj, field, dflt) {
+        var n = parseInt(obj ? obj[field] : '', 10)
+        return isNaN(n) ? (dflt === undefined ? 0 : dflt) : n
+    },
+
+    _grInt: function (gr, field, dflt) {
+        var n = parseInt(gr.getValue(field), 10)
+        return isNaN(n) ? (dflt === undefined ? 0 : dflt) : n
+    },
+
+    _grBool: function (gr, field) {
+        var v = '' + (gr.getValue(field) || '')
+        return v === 'true' || v === '1'
+    },
+
+    _bool: function (obj, field) {
+        var v = obj ? obj[field] : ''
+        return v === true || v === 'true' || v === '1' || v === 1
+    },
+
+    /** Flattened appr_pol by sys_id (or null). */
+    _policyById: function (policyId) {
+        if (!policyId) return null
+        try {
+            var gr = new GlideRecord(this.C.TBL_APPR_POL)
+            if (gr.get('' + policyId)) return this.config._flatten(gr, this.C.FIELDS_APPR_POL)
+        } catch (e) {
+            gs.error('[ECO] EcoApprovalCoordinator._policyById failed for ' + policyId + ': ' + e)
+        }
+        return null
+    },
+
+    _loadOrch: function (orch) {
+        try {
+            if (orch && typeof orch !== 'string' && orch.getUniqueValue) return orch
+            var gr = new GlideRecord(this.C.TBL_ORCH)
+            if (orch && gr.get('' + orch)) return gr
+        } catch (e) {
+            gs.error('[ECO] EcoApprovalCoordinator._loadOrch failed: ' + e)
+        }
+        return null
+    },
+
+    /* ------------------------------------------------------------------ *
+     * generate()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Create one approval row per (policy x resolved approver), in state
+     * `not_yet_requested`. Idempotent.
+     *
+     * @param {GlideRecord} orchGr
+     * @return {number} rows created
+     */
+    generate: function (orchGr) {
+        var created = 0
+        var number = '?'
+        try {
+            if (!orchGr) return 0
+            number = this._orchNumber(orchGr)
+            var orchId = '' + orchGr.getUniqueValue()
+            var changeId = '' + (orchGr.getValue('change') || '')
+            var pathId = '' + (orchGr.getValue('path') || '')
+
+            var changeGr = new GlideRecord(this.C.TBL_CHANGE)
+            if (!changeId || !changeGr.get(changeId)) changeGr = null
+
+            var policies = this.config.getApprovalPolicies(pathId, changeId)
+            var unresolved = 0
+
+            for (var p = 0; p < policies.length; p++) {
+                var policy = policies[p]
+                var approvers = this.config.resolveApprovers(policy, changeGr)
+                if (approvers.length === 0) {
+                    unresolved++
+                    gs.error(
+                        '[ECO] ' +
+                            number +
+                            ' approval policy "' +
+                            policy.name +
+                            '" resolved ZERO approvers (source=' +
+                            policy.approver_source +
+                            ')'
+                    )
+                    this.audit.log(
+                        orchGr,
+                        'error',
+                        'Approval policy "' + policy.name + '" resolved no approvers',
+                        {
+                            source: 'engine',
+                            relatedTable: this.C.TBL_APPR_POL,
+                            relatedRecord: policy.sys_id,
+                            payload: { policy: policy.name, approver_source: policy.approver_source },
+                        }
+                    )
+                    continue
+                }
+
+                for (var a = 0; a < approvers.length; a++) {
+                    if (this._createApproval(orchGr, orchId, policy, approvers[a])) created++
+                }
+            }
+
+            var total = this._countApprovals(orchId)
+            orchGr.setValue('approval_total', total)
+            orchGr.update()
+
+            gs.info(
+                '[ECO] ' +
+                    number +
+                    ' APPROVALS generated: created=' +
+                    created +
+                    ' total=' +
+                    total +
+                    ' policies=' +
+                    policies.length +
+                    ' unresolved_policies=' +
+                    unresolved
+            )
+
+            this.audit.log(orchGr, 'approval', 'Generated ' + created + ' approval(s) from ' + policies.length + ' policy/policies', {
+                source: 'engine',
+                payload: {
+                    created: created,
+                    total: total,
+                    policies: policies.length,
+                    unresolved_policies: unresolved,
+                },
+            })
+
+            return created
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' EcoApprovalCoordinator.generate failed: ' + e)
+            this.audit.log(orchGr, 'error', 'Approval generation failed: ' + e, { source: 'engine' })
+            return created
+        }
+    },
+
+    _createApproval: function (orchGr, orchId, policy, approver) {
+        try {
+            var fingerprint = '' + policy.sys_id + '|' + (approver.user || '') + '|' + (approver.group || '')
+            var key = 'appr:' + orchId + ':' + fingerprint
+            var claim = this.audit.claim(orchId, key, 'approval', this.C.TBL_APPROVAL, '')
+            if (!claim.claimed) return false
+
+            var gr = new GlideRecord(this.C.TBL_APPROVAL)
+            gr.initialize()
+            gr.setValue('orchestration', orchId)
+            gr.setValue('policy', policy.sys_id)
+            gr.setValue('approval_type', '' + (policy.approval_type || ''))
+            if (approver.user) gr.setValue('approver', approver.user)
+            if (approver.group) gr.setValue('group', approver.group)
+            gr.setValue('state', 'not_yet_requested')
+            gr.setValue('rule', '' + (policy.rule || 'all_must_approve'))
+            gr.setValue('mandatory', this._bool(policy, 'mandatory'))
+            gr.setValue('parallel_group', this._int(policy, 'parallel_group', 1))
+            gr.setValue('fingerprint', fingerprint)
+            gr.setValue('notified', false)
+            gr.setValue('escalated', false)
+            var sysId = gr.insert()
+            if (!sysId) {
+                gs.error('[ECO] ' + this._orchNumber(orchGr) + ' approval insert returned null for ' + fingerprint)
+                return false
+            }
+            this.audit.bindClaim(key, this.C.TBL_APPROVAL, '' + sysId)
+            return true
+        } catch (e) {
+            gs.error('[ECO] approval row creation failed: ' + e)
+            return false
+        }
+    },
+
+    _countApprovals: function (orchId) {
+        var n = 0
+        try {
+            var gr = new GlideRecord(this.C.TBL_APPROVAL)
+            gr.addQuery('orchestration', '' + orchId)
+            gr.query()
+            while (gr.next()) n++
+        } catch (e) {
+            gs.error('[ECO] _countApprovals failed: ' + e)
+        }
+        return n
+    },
+
+    /* ------------------------------------------------------------------ *
+     * requestGroup()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Request EVERY not_yet_requested approval in one parallel group at the
+     * same time (the parallel-approval requirement).
+     *
+     * @param {GlideRecord} orchGr
+     * @param {number} groupNumber
+     * @return {number} approvals moved to `requested`
+     */
+    requestGroup: function (orchGr, groupNumber) {
+        var requested = 0
+        var number = '?'
+        try {
+            if (!orchGr) return 0
+            number = this._orchNumber(orchGr)
+            var orchId = '' + orchGr.getUniqueValue()
+            var group = parseInt(groupNumber, 10)
+            if (isNaN(group)) group = 1
+            var pathObj = this.config.getPathById(orchGr.getValue('path'))
+            var pathTimeout = this._int(pathObj, 'approval_timeout_hours', 0)
+
+            var gr = new GlideRecord(this.C.TBL_APPROVAL)
+            gr.addQuery('orchestration', orchId)
+            gr.addQuery('parallel_group', group)
+            gr.addQuery('state', 'not_yet_requested')
+            gr.query()
+            while (gr.next()) {
+                var policy = this._policyById(gr.getValue('policy'))
+                var hours = this._int(policy, 'timeout_hours', 0)
+                if (hours <= 0) hours = pathTimeout
+                gr.setValue('state', 'requested')
+                if (hours > 0) gr.setValue('due', this._plusHours(hours))
+                gr.setValue('notified', true)
+                gr.update()
+                requested++
+
+                var approvalId = '' + gr.getUniqueValue()
+                this._mirrorPlatformApproval(orchGr, orchId, approvalId)
+
+                this.audit.fireEventOnce(
+                    orchGr,
+                    this.C.EVT_APPROVAL_REQUESTED,
+                    'notify:appr:' + approvalId,
+                    approvalId,
+                    '' + group
+                )
+
+                this.audit.log(orchGr, 'approval', 'Requested approval (group ' + group + ')', {
+                    source: 'engine',
+                    relatedTable: this.C.TBL_APPROVAL,
+                    relatedRecord: approvalId,
+                    payload: {
+                        parallel_group: group,
+                        approver: '' + (gr.getValue('approver') || ''),
+                        group_ref: '' + (gr.getValue('group') || ''),
+                        due: '' + (gr.getValue('due') || ''),
+                        timeout_hours: hours,
+                    },
+                })
+            }
+
+            orchGr.setValue('approval_group_active', group)
+            orchGr.update()
+
+            gs.info('[ECO] ' + number + ' APPROVALS requested: ' + requested + ' in parallel group ' + group)
+            return requested
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' requestGroup(' + groupNumber + ') failed: ' + e)
+            this.audit.log(orchGr, 'error', 'requestGroup(' + groupNumber + ') failed: ' + e, { source: 'engine' })
+            return requested
+        }
+    },
+
+    /** Best-effort mirror into the global sysapproval_approver table. */
+    _mirrorPlatformApproval: function (orchGr, orchId, approvalId) {
+        try {
+            var src = new GlideRecord(this.C.TBL_APPROVAL)
+            if (!src.get('' + approvalId)) return ''
+            var mirror = new GlideRecord(this.C.TBL_SYSAPPROVAL)
+            mirror.initialize()
+            mirror.setValue('document_id', orchId)
+            mirror.setValue('source_table', this.C.TBL_ORCH)
+            var approver = '' + (src.getValue('approver') || '')
+            var group = '' + (src.getValue('group') || '')
+            if (approver) mirror.setValue('approver', approver)
+            if (group && mirror.isValidField('group')) mirror.setValue('group', group)
+            mirror.setValue('state', 'requested')
+            var due = '' + (src.getValue('due') || '')
+            if (due && mirror.isValidField('due_date')) mirror.setValue('due_date', due)
+            var mirrorId = mirror.insert()
+            if (mirrorId) {
+                src.setValue('platform_approval', '' + mirrorId)
+                src.update()
+                return '' + mirrorId
+            }
+        } catch (e) {
+            gs.error(
+                '[ECO] ' +
+                    this._orchNumber(orchGr) +
+                    ' platform approval mirror failed (best-effort, ignored) for approval ' +
+                    approvalId +
+                    ': ' +
+                    e
+            )
+        }
+        return ''
+    },
+
+    /* ------------------------------------------------------------------ *
+     * evaluate()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Evaluate the approval state of an orchestration.
+     * @param {GlideRecord} orchGr
+     * @return {'pending'|'approved'|'rejected'}
+     */
+    evaluate: function (orchGr) {
+        var number = '?'
+        try {
+            if (!orchGr) return 'pending'
+            number = this._orchNumber(orchGr)
+            var orchId = '' + orchGr.getUniqueValue()
+
+            var counts = this.recount(orchGr)
+
+            // A rejected mandatory approval is fatal.
+            var mand = new GlideRecord(this.C.TBL_APPROVAL)
+            mand.addQuery('orchestration', orchId)
+            mand.addQuery('mandatory', true)
+            mand.addQuery('state', 'rejected')
+            mand.setLimit(1)
+            mand.query()
+            if (mand.hasNext()) {
+                gs.info('[ECO] ' + number + ' APPROVALS evaluated: REJECTED (mandatory approval rejected)')
+                return 'rejected'
+            }
+
+            var groups = this._groupsWithApprovals(orchId)
+            if (groups.length === 0) {
+                gs.info('[ECO] ' + number + ' APPROVALS evaluated: APPROVED (no approvals required)')
+                return 'approved'
+            }
+
+            var activeGroup = this._grInt(orchGr, 'approval_group_active', 0)
+            if (!activeGroup || groups.indexOf(activeGroup) === -1) activeGroup = groups[0]
+
+            var verdict = this._evaluateGroup(orchGr, orchId, activeGroup)
+            if (verdict === 'rejected') {
+                gs.info('[ECO] ' + number + ' APPROVALS evaluated: REJECTED (group ' + activeGroup + ')')
+                return 'rejected'
+            }
+            if (verdict === 'pending') {
+                gs.info(
+                    '[ECO] ' +
+                        number +
+                        ' APPROVALS evaluated: PENDING (group ' +
+                        activeGroup +
+                        ', approved=' +
+                        counts.approved +
+                        '/' +
+                        counts.total +
+                        ')'
+                )
+                return 'pending'
+            }
+
+            // Group satisfied: move to the next group, if any.
+            var idx = groups.indexOf(activeGroup)
+            for (var i = idx + 1; i < groups.length; i++) {
+                var next = groups[i]
+                if (this._groupHasPending(orchId, next)) {
+                    gs.info('[ECO] ' + number + ' approval group ' + activeGroup + ' satisfied; requesting group ' + next)
+                    this.requestGroup(orchGr, next)
+                    return 'pending'
+                }
+            }
+
+            gs.info('[ECO] ' + number + ' APPROVALS evaluated: APPROVED (all groups satisfied)')
+            this.audit.log(orchGr, 'approval', 'All approval groups satisfied', {
+                source: 'engine',
+                payload: { groups: groups, approved: counts.approved, total: counts.total },
+            })
+            return 'approved'
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' EcoApprovalCoordinator.evaluate failed: ' + e)
+            this.audit.log(orchGr, 'error', 'Approval evaluation failed: ' + e, { source: 'engine' })
+            return 'pending'
+        }
+    },
+
+    _groupsWithApprovals: function (orchId) {
+        var seen = {}
+        var groups = []
+        try {
+            var gr = new GlideRecord(this.C.TBL_APPROVAL)
+            gr.addQuery('orchestration', '' + orchId)
+            gr.query()
+            while (gr.next()) {
+                var g = this._grInt(gr, 'parallel_group', 1)
+                if (!seen[g]) {
+                    seen[g] = true
+                    groups.push(g)
+                }
+            }
+        } catch (e) {
+            gs.error('[ECO] _groupsWithApprovals failed: ' + e)
+        }
+        groups.sort(function (a, b) {
+            return a - b
+        })
+        return groups
+    },
+
+    _groupHasPending: function (orchId, group) {
+        try {
+            var gr = new GlideRecord(this.C.TBL_APPROVAL)
+            gr.addQuery('orchestration', '' + orchId)
+            gr.addQuery('parallel_group', group)
+            gr.addQuery('state', 'IN', 'not_yet_requested,requested')
+            gr.setLimit(1)
+            gr.query()
+            return gr.hasNext()
+        } catch (e) {
+            gs.error('[ECO] _groupHasPending failed: ' + e)
+            return false
+        }
+    },
+
+    /**
+     * Apply the conditional approval rule for one parallel group.
+     * @return {'pending'|'approved'|'rejected'}
+     */
+    _evaluateGroup: function (orchGr, orchId, group) {
+        var byPolicy = {}
+        var policyIds = []
+        try {
+            var gr = new GlideRecord(this.C.TBL_APPROVAL)
+            gr.addQuery('orchestration', '' + orchId)
+            gr.addQuery('parallel_group', group)
+            gr.query()
+            while (gr.next()) {
+                var pid = '' + (gr.getValue('policy') || 'none')
+                if (!byPolicy[pid]) {
+                    byPolicy[pid] = {
+                        rule: '' + (gr.getValue('rule') || 'all_must_approve'),
+                        mandatory: this._grBool(gr, 'mandatory'),
+                        total: 0,
+                        approved: 0,
+                        rejected: 0,
+                        pending: 0,
+                        ids: [],
+                    }
+                    policyIds.push(pid)
+                }
+                var bucket = byPolicy[pid]
+                var state = '' + (gr.getValue('state') || '')
+                bucket.ids.push('' + gr.getUniqueValue())
+                if (state === 'no_longer_required' || state === 'cancelled') continue
+                bucket.total++
+                if (state === 'approved') bucket.approved++
+                else if (state === 'rejected' || state === 'expired') bucket.rejected++
+                else bucket.pending++
+            }
+        } catch (e) {
+            gs.error('[ECO] _evaluateGroup query failed for group ' + group + ': ' + e)
+            return 'pending'
+        }
+
+        var allSatisfied = true
+        for (var i = 0; i < policyIds.length; i++) {
+            var pid2 = policyIds[i]
+            var b = byPolicy[pid2]
+            if (b.total === 0) continue
+            var policy = this._policyById(pid2 === 'none' ? '' : pid2)
+            var rule = '' + (b.rule || 'all_must_approve')
+
+            if (rule === 'any_one') {
+                if (b.approved > 0) {
+                    this._retireRemainder(orchGr, orchId, group, pid2)
+                } else if (b.pending === 0) {
+                    if (b.mandatory) return 'rejected'
+                    allSatisfied = allSatisfied && true
+                } else {
+                    allSatisfied = false
+                }
+            } else if (rule === 'quorum') {
+                var quorum = this._int(policy, 'quorum_percent', 100)
+                if (quorum <= 0) quorum = 100
+                var pct = b.total > 0 ? (b.approved / b.total) * 100 : 0
+                if (pct >= quorum) {
+                    this._retireRemainder(orchGr, orchId, group, pid2)
+                } else if (b.pending === 0) {
+                    if (b.mandatory) return 'rejected'
+                    allSatisfied = false
+                } else {
+                    allSatisfied = false
+                }
+            } else {
+                // all_must_approve
+                if (b.rejected > 0) {
+                    if (b.mandatory) return 'rejected'
+                    allSatisfied = false
+                } else if (b.approved < b.total) {
+                    allSatisfied = false
+                }
+            }
+        }
+
+        return allSatisfied ? 'approved' : 'pending'
+    },
+
+    /** Outstanding approvals for a satisfied policy become no_longer_required. */
+    _retireRemainder: function (orchGr, orchId, group, policyId) {
+        try {
+            var gr = new GlideRecord(this.C.TBL_APPROVAL)
+            gr.addQuery('orchestration', '' + orchId)
+            gr.addQuery('parallel_group', group)
+            if (policyId && policyId !== 'none') gr.addQuery('policy', policyId)
+            gr.addQuery('state', 'IN', 'not_yet_requested,requested')
+            gr.query()
+            var n = 0
+            while (gr.next()) {
+                gr.setValue('state', 'no_longer_required')
+                gr.setValue('comments', 'Policy already satisfied by other approvers.')
+                gr.update()
+                n++
+            }
+            if (n > 0) {
+                gs.info(
+                    '[ECO] ' +
+                        this._orchNumber(orchGr) +
+                        ' ' +
+                        n +
+                        ' approval(s) marked no_longer_required (policy satisfied, group ' +
+                        group +
+                        ')'
+                )
+                this.audit.log(orchGr, 'approval', n + ' approval(s) no longer required (policy satisfied)', {
+                    source: 'engine',
+                    relatedTable: this.C.TBL_APPR_POL,
+                    relatedRecord: policyId === 'none' ? '' : policyId,
+                    payload: { retired: n, parallel_group: group },
+                })
+            }
+        } catch (e) {
+            gs.error('[ECO] _retireRemainder failed: ' + e)
+        }
+    },
+
+    /** Recompute the orchestration's approval counters. */
+    recount: function (orchGr) {
+        var out = { total: 0, approved: 0, rejected: 0, pending: 0 }
+        try {
+            if (!orchGr) return out
+            var gr = new GlideRecord(this.C.TBL_APPROVAL)
+            gr.addQuery('orchestration', '' + orchGr.getUniqueValue())
+            gr.query()
+            while (gr.next()) {
+                out.total++
+                var state = '' + (gr.getValue('state') || '')
+                if (state === 'approved') out.approved++
+                else if (state === 'rejected' || state === 'expired') out.rejected++
+                else if (state === 'requested' || state === 'not_yet_requested') out.pending++
+            }
+            orchGr.setValue('approval_total', out.total)
+            orchGr.setValue('approval_approved', out.approved)
+            orchGr.setValue('approval_rejected', out.rejected)
+            orchGr.setValue('approval_pending', out.pending)
+            orchGr.update()
+        } catch (e) {
+            gs.error('[ECO] EcoApprovalCoordinator.recount failed: ' + e)
+        }
+        return out
+    },
+
+    /* ------------------------------------------------------------------ *
+     * processTimeouts()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Apply each policy's on_timeout behaviour to overdue `requested`
+     * approvals.
+     *
+     * @param {GlideRecord} orchGr
+     * @return {number} approvals acted on
+     */
+    processTimeouts: function (orchGr) {
+        var acted = 0
+        var number = '?'
+        try {
+            if (!orchGr) return 0
+            number = this._orchNumber(orchGr)
+            var orchId = '' + orchGr.getUniqueValue()
+            var pathObj = this.config.getPathById(orchGr.getValue('path'))
+
+            var gr = new GlideRecord(this.C.TBL_APPROVAL)
+            gr.addQuery('orchestration', orchId)
+            gr.addQuery('state', 'requested')
+            gr.addNotNullQuery('due')
+            gr.query()
+            while (gr.next()) {
+                if (!this._isPast(gr.getValue('due'))) continue
+                var approvalId = '' + gr.getUniqueValue()
+                var policy = this._policyById(gr.getValue('policy'))
+                var onTimeout = '' + ((policy && policy.on_timeout) || 'hold')
+
+                if (onTimeout === 'escalate') {
+                    if (this._grBool(gr, 'escalated')) {
+                        // Only escalate once per approval.
+                        this.audit.log(orchGr, 'timeout', 'Approval already escalated; leaving as requested', {
+                            source: 'watchdog',
+                            relatedTable: this.C.TBL_APPROVAL,
+                            relatedRecord: approvalId,
+                        })
+                        continue
+                    }
+                    var approver = '' + (gr.getValue('approver') || '')
+                    var manager = this.config._refField(this.C.TBL_USER, approver, 'manager')
+                    var hours = this._int(policy, 'timeout_hours', 0)
+                    if (hours <= 0) hours = this._int(pathObj, 'approval_timeout_hours', 24)
+                    if (manager) gr.setValue('approver', manager)
+                    gr.setValue('escalated', true)
+                    gr.setValue('due', this._plusHours(hours))
+                    gr.setValue(
+                        'comments',
+                        'Approval escalated after timeout' + (manager ? ' to the approver manager.' : '.')
+                    )
+                    gr.update()
+                    acted++
+                    gs.info(
+                        '[ECO] ' +
+                            number +
+                            ' approval TIMEOUT escalated approval ' +
+                            approvalId +
+                            (manager ? ' to manager ' + manager : ' (no manager found)')
+                    )
+                    this.audit.log(orchGr, 'timeout', 'Approval escalated after timeout', {
+                        source: 'watchdog',
+                        relatedTable: this.C.TBL_APPROVAL,
+                        relatedRecord: approvalId,
+                        payload: { previous_approver: approver, new_approver: manager, extended_hours: hours },
+                    })
+                    this.audit.fireEventOnce(
+                        orchGr,
+                        this.C.EVT_APPROVAL_REQUESTED,
+                        'notify:appr:' + approvalId + ':escalated',
+                        approvalId,
+                        'escalated'
+                    )
+                } else if (onTimeout === 'auto_approve') {
+                    gr.setValue('state', 'approved')
+                    gr.setValue('decided_on', this._nowStr())
+                    gr.setValue('decided_by', gs.getUserID())
+                    gr.setValue('comments', 'Auto-approved by the orchestration engine after approval timeout.')
+                    gr.update()
+                    acted++
+                    gs.info('[ECO] ' + number + ' approval TIMEOUT auto-approved approval ' + approvalId)
+                    this.audit.log(orchGr, 'timeout', 'Approval auto-approved after timeout', {
+                        source: 'watchdog',
+                        relatedTable: this.C.TBL_APPROVAL,
+                        relatedRecord: approvalId,
+                    })
+                    this._mirrorDecision(approvalId, 'approved')
+                } else if (onTimeout === 'auto_reject') {
+                    gr.setValue('state', 'rejected')
+                    gr.setValue('decided_on', this._nowStr())
+                    gr.setValue('decided_by', gs.getUserID())
+                    gr.setValue('comments', 'Auto-rejected by the orchestration engine after approval timeout.')
+                    gr.update()
+                    acted++
+                    gs.info('[ECO] ' + number + ' approval TIMEOUT auto-rejected approval ' + approvalId)
+                    this.audit.log(orchGr, 'timeout', 'Approval auto-rejected after timeout', {
+                        source: 'watchdog',
+                        relatedTable: this.C.TBL_APPROVAL,
+                        relatedRecord: approvalId,
+                    })
+                    this._mirrorDecision(approvalId, 'rejected')
+                } else {
+                    acted++
+                    gs.info('[ECO] ' + number + ' approval TIMEOUT held (no action) for approval ' + approvalId)
+                    this.audit.log(orchGr, 'timeout', 'Approval overdue; policy on_timeout=hold', {
+                        source: 'watchdog',
+                        relatedTable: this.C.TBL_APPROVAL,
+                        relatedRecord: approvalId,
+                    })
+                }
+            }
+            if (acted > 0) this.recount(orchGr)
+            return acted
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' EcoApprovalCoordinator.processTimeouts failed: ' + e)
+            this.audit.log(orchGr, 'error', 'Approval timeout processing failed: ' + e, { source: 'watchdog' })
+            return acted
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * decide()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * The single entry point for an approve / reject decision.
+     *
+     * @param {GlideRecord} approvalGr
+     * @param {'approved'|'rejected'} decision
+     * @param {string} comments
+     * @param {string} actorId
+     * @return {boolean}
+     */
+    decide: function (approvalGr, decision, comments, actorId) {
+        var number = '?'
+        try {
+            if (!approvalGr) return false
+            var orchId = '' + (approvalGr.getValue('orchestration') || '')
+            var orchGr = this._loadOrch(orchId)
+            number = orchGr ? this._orchNumber(orchGr) : 'ECO(' + orchId + ')'
+            var approvalId = '' + approvalGr.getUniqueValue()
+            var dec = '' + (decision || '')
+            if (dec !== 'approved' && dec !== 'rejected') {
+                this.audit.log(orchId, 'transition_blocked', 'Invalid approval decision "' + dec + '"', {
+                    source: 'ui',
+                    relatedTable: this.C.TBL_APPROVAL,
+                    relatedRecord: approvalId,
+                })
+                return false
+            }
+
+            var state = '' + (approvalGr.getValue('state') || '')
+            if (state !== 'requested') {
+                gs.info(
+                    '[ECO] ' +
+                        number +
+                        ' approval decision BLOCKED: approval ' +
+                        approvalId +
+                        ' is in state ' +
+                        state +
+                        ', not requested'
+                )
+                this.audit.log(
+                    orchId,
+                    'transition_blocked',
+                    'Cannot decide approval in state ' + state + ' (must be requested)',
+                    {
+                        source: 'ui',
+                        relatedTable: this.C.TBL_APPROVAL,
+                        relatedRecord: approvalId,
+                        payload: { attempted_decision: dec, current_state: state },
+                    }
+                )
+                return false
+            }
+
+            approvalGr.setValue('state', dec)
+            approvalGr.setValue('decided_on', this._nowStr())
+            approvalGr.setValue('decided_by', '' + (actorId || gs.getUserID()))
+            if (comments) approvalGr.setValue('comments', '' + comments)
+            approvalGr.update()
+
+            this._mirrorDecision(approvalId, dec)
+
+            gs.info(
+                '[ECO] ' +
+                    number +
+                    ' approval DECIDED ' +
+                    dec +
+                    ' for approval ' +
+                    approvalId +
+                    ' by ' +
+                    (actorId || gs.getUserID())
+            )
+            this.audit.log(orchId, 'decision', 'Approval ' + dec, {
+                source: 'ui',
+                actor: actorId || gs.getUserID(),
+                relatedTable: this.C.TBL_APPROVAL,
+                relatedRecord: approvalId,
+                payload: { decision: dec, comments: '' + (comments || '') },
+            })
+
+            if (orchGr) this.recount(orchGr)
+            new x_2338160_enterp_0.EcoEngine().advance(orchId, 'approval_decision')
+            return true
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' EcoApprovalCoordinator.decide failed: ' + e)
+            try {
+                this.audit.log(approvalGr.getValue('orchestration'), 'error', 'Approval decision failed: ' + e, {
+                    source: 'ui',
+                })
+            } catch (e2) {
+                /* nothing more we can do */
+            }
+            return false
+        }
+    },
+
+    /** Best-effort mirror of a decision onto sysapproval_approver. */
+    _mirrorDecision: function (approvalId, decision) {
+        try {
+            var src = new GlideRecord(this.C.TBL_APPROVAL)
+            if (!src.get('' + approvalId)) return
+            var mirrorId = '' + (src.getValue('platform_approval') || '')
+            if (!mirrorId) return
+            var mirror = new GlideRecord(this.C.TBL_SYSAPPROVAL)
+            if (!mirror.get(mirrorId)) return
+            mirror.setValue('state', decision)
+            var comments = '' + (src.getValue('comments') || '')
+            if (comments && mirror.isValidField('comments')) mirror.setValue('comments', comments)
+            mirror.update()
+        } catch (e) {
+            gs.error('[ECO] platform approval decision mirror failed (best-effort) for ' + approvalId + ': ' + e)
+        }
+    },
+
+    /* ------------------------------------------------------------------ *
+     * cancelOutstanding()
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Cancel every non-final approval on the orchestration.
+     * @return {number} cancelled
+     */
+    cancelOutstanding: function (orchGr, reason) {
+        var cancelled = 0
+        var number = '?'
+        try {
+            if (!orchGr) return 0
+            number = this._orchNumber(orchGr)
+            var gr = new GlideRecord(this.C.TBL_APPROVAL)
+            gr.addQuery('orchestration', '' + orchGr.getUniqueValue())
+            gr.addQuery('state', 'IN', 'not_yet_requested,requested')
+            gr.query()
+            while (gr.next()) {
+                var approvalId = '' + gr.getUniqueValue()
+                gr.setValue('state', 'cancelled')
+                gr.setValue('comments', 'Cancelled: ' + (reason || 'orchestration no longer requires approval'))
+                gr.update()
+                cancelled++
+                this._mirrorDecision(approvalId, 'cancelled')
+            }
+            if (cancelled > 0) {
+                gs.info('[ECO] ' + number + ' cancelled ' + cancelled + ' outstanding approval(s): ' + reason)
+                this.audit.log(orchGr, 'approval', 'Cancelled ' + cancelled + ' outstanding approval(s)', {
+                    source: 'engine',
+                    payload: { cancelled: cancelled, reason: '' + (reason || '') },
+                })
+                this.recount(orchGr)
+            }
+            return cancelled
+        } catch (e) {
+            gs.error('[ECO] ' + number + ' cancelOutstanding failed: ' + e)
+            this.audit.log(orchGr, 'error', 'cancelOutstanding failed: ' + e, { source: 'engine' })
+            return cancelled
+        }
+    },
+
+    type: 'EcoApprovalCoordinator',
+}
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-08 07:55:56</sys_created_on>
+        <sys_id>bfda88fe56bf4644bc07c0051c274f87</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>EcoApprovalCoordinator</sys_name>
+        <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+        <sys_update_name>sys_script_include_bfda88fe56bf4644bc07c0051c274f87</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-08 07:55:56</sys_updated_on>
+    </sys_script_include>
+</record_update>

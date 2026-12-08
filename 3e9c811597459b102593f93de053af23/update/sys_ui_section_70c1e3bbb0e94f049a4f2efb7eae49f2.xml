@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_ui_section caption="Orchestration Approval" section_id="70c1e3bbb0e94f049a4f2efb7eae49f2" sys_domain="global" table="x_2338160_enterp_0_approval" version="3" view="">
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.begin_split</element>
+            <position>0</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>a2265765b4c64422a3525b27ee7b6c60</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type>.begin_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>orchestration</element>
+            <position>1</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>8940349d3631476f9a8e005d3fd20d30</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>policy</element>
+            <position>2</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>b7d20c1587ad42c98ee8e8c8ac413a8f</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>approval_type</element>
+            <position>3</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>18fd5c5ba5344bc5bae14c94b48df2ff</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>approver</element>
+            <position>4</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>8d3d035b61d141eab1e074819d63e7d0</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>group</element>
+            <position>5</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>2f42aedc4ca44c23b598f8b439e8b606</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>state</element>
+            <position>6</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>aebecc41daa6416da25fdf973ea610a3</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>rule</element>
+            <position>7</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>8b09cbfba38f4ffaab55fe62097eeea0</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>mandatory</element>
+            <position>8</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>af1513ebb5404455a35a244ee5dbe5b0</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.split</element>
+            <position>9</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>6c50d112f34f44bc85f9bb9dfaf7d1f3</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type>.split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>parallel_group</element>
+            <position>10</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>b5f88eeb7a304daa9f546ea64a08d2a4</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>due</element>
+            <position>11</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>c3d8f7bc3ba449b7835f625cc69ba8f9</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>decided_on</element>
+            <position>12</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>f6285c63e76345238fab10109d398ca4</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>decided_by</element>
+            <position>13</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>890a30fc41e24d21963cf13b17e60652</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>fingerprint</element>
+            <position>14</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>866d751c7f384fd6823a387cc9bd2383</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>notified</element>
+            <position>15</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>cbe341d317d24afaba2e4461c2b3289c</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>escalated</element>
+            <position>16</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>18482510384949d0bd1bda7465453342</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>platform_approval</element>
+            <position>17</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>55f1804f44f7461daa9d763f1e8c16a8</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.end_split</element>
+            <position>18</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>e4e123ce86ca4a7d89bc9a137ba6c7e6</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type>.end_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>comments</element>
+            <position>19</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 09:23:01</sys_created_on>
+            <sys_id>ab2ab0296bed4268b3797f45dac66c28</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Orchestration Approval" display_value="Orchestration Approval" name="x_2338160_enterp_0_approval" sys_domain="global" view="Default view">70c1e3bbb0e94f049a4f2efb7eae49f2</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 09:23:01</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_section action="INSERT_OR_UPDATE">
+            <caption>Orchestration Approval</caption>
+            <header>false</header>
+            <name>x_2338160_enterp_0_approval</name>
+            <roles/>
+            <sys_class_name>sys_ui_section</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-08 07:56:06</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>70c1e3bbb0e94f049a4f2efb7eae49f2</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>x_2338160_enterp_0_approval</sys_name>
+            <sys_overrides/>
+            <sys_package display_value="Enterprise Change Orchestration Engine" source="x_2338160_enterp_0">3e9c811597459b102593f93de053af23</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="Enterprise Change Orchestration Engine">3e9c811597459b102593f93de053af23</sys_scope>
+            <sys_update_name>sys_ui_section_70c1e3bbb0e94f049a4f2efb7eae49f2</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-08 07:56:06</sys_updated_on>
+            <sys_user/>
+            <title>false</title>
+            <view display_value="Default view" name="NULL">Default view</view>
+            <view_name/>
+        </sys_ui_section>
+    </sys_ui_section>
+</record_update>

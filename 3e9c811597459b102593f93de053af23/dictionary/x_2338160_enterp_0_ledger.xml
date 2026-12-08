@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="77ad33f9503d48af906e985ed2d90d81" label="Idempotency Ledger" name="x_2338160_enterp_0_ledger" type="collection">
+        <element display="true" hint="The dedup key." label="Key" mandatory="true" max_length="255" name="key" type="string"/>
+        <element label="Orchestration" name="orchestration" reference="x_2338160_enterp_0_orch" reference_cascade_rule="delete" type="reference"/>
+        <element label="Reference Table" max_length="80" name="reference_table" type="string"/>
+        <element label="Reference Record" max_length="32" name="reference_record" type="string"/>
+        <element default="1" label="Hit Count" name="hit_count" type="integer"/>
+        <element label="Kind" name="kind" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Conflict" sequence="5" value="conflict"/>
+                <element inactive_on_update="false" label="Transition" sequence="6" value="transition"/>
+                <element inactive_on_update="false" label="Approval" sequence="1" value="approval"/>
+                <element inactive_on_update="false" label="Notification" sequence="3" value="notification"/>
+                <element inactive_on_update="false" label="Task" sequence="2" value="task"/>
+                <element inactive_on_update="false" label="Event" sequence="4" value="event"/>
+            </choice>
+        </element>
+        <index name="index" unique="true">
+            <element name="key"/>
+        </index>
+        <index name="index2">
+            <element name="orchestration"/>
+        </index>
+    </element>
+</database>

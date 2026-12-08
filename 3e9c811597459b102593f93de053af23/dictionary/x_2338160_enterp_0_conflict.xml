@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="cce37c986e9448a6894206fc2da9f226" label="Change Conflict" name="x_2338160_enterp_0_conflict" type="collection">
+        <element label="Orchestration" name="orchestration" reference="x_2338160_enterp_0_orch" reference_cascade_rule="delete" type="reference"/>
+        <element label="Override Reason" max_length="4000" name="override_reason" type="multi_two_lines"/>
+        <element label="Overridden By" name="overridden_by" reference="sys_user" type="reference"/>
+        <element label="Conflicting Change" name="conflicting_change" reference="change_request" type="reference"/>
+        <element display="true" label="Conflict Type" name="conflict_type" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Window overlap" sequence="2" value="window_overlap"/>
+                <element inactive_on_update="false" label="CI overlap" sequence="1" value="ci_overlap"/>
+                <element inactive_on_update="false" label="Lead time" sequence="6" value="lead_time"/>
+                <element inactive_on_update="false" label="Blackout window" sequence="4" value="blackout_window"/>
+                <element inactive_on_update="false" label="Change freeze" sequence="5" value="change_freeze"/>
+                <element inactive_on_update="false" label="Service dependency" sequence="3" value="service_dependency"/>
+            </choice>
+        </element>
+        <element default="open" label="State" name="state" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Accepted" sequence="2" value="accepted"/>
+                <element inactive_on_update="false" label="Resolved" sequence="4" value="resolved"/>
+                <element inactive_on_update="false" label="Overridden" sequence="3" value="overridden"/>
+                <element inactive_on_update="false" label="Open" sequence="1" value="open"/>
+            </choice>
+        </element>
+        <element hint="Deduplication key." label="Fingerprint" max_length="100" name="fingerprint" read_only="true" read_only_option="instance_configured" type="string"/>
+        <element label="Configuration Item" name="ci" reference="cmdb_ci" type="reference"/>
+        <element default="warning" label="Severity" name="severity" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Warning" sequence="2" value="warning"/>
+                <element inactive_on_update="false" label="Info" sequence="3" value="info"/>
+                <element inactive_on_update="false" label="Blocker" sequence="1" value="blocker"/>
+            </choice>
+        </element>
+        <element label="Detail" max_length="4000" name="detail" type="multi_two_lines"/>
+        <element label="Change Request" name="change" reference="change_request" type="reference"/>
+        <index name="index">
+            <element name="change"/>
+        </index>
+        <index name="index2">
+            <element name="ci"/>
+        </index>
+        <index name="index3">
+            <element name="conflicting_change"/>
+        </index>
+        <index name="index4">
+            <element name="orchestration"/>
+        </index>
+        <index name="index5">
+            <element name="overridden_by"/>
+        </index>
+    </element>
+</database>
